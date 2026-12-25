@@ -1,0 +1,10 @@
+# Vidéos et exports : ne jamais publier ses propres enregistrements
+*.ts
+*.mp4
+*.csv
+dcim/
+setting/
+recnano-sauvegardes/
+ffmpeg
+ffmpeg.exe
+__pycache__/

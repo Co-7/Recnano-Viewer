@@ -1,0 +1,42 @@
+"""python3 -m unittest discover tests"""
+import struct, sys, tempfile, unittest
+from datetime import datetime
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import recnano, reglages as r
+
+REAL = ROOT / 'docs' / 'exemple-setting'
+
+class Reglages(unittest.TestCase):
+    def test_identique_a_la_camera(self):
+        self.assertEqual(r.seal(struct.pack('<II', r.AUDIO, 1)), (REAL / 'recaudio.acf').read_bytes())
+        self.assertEqual(r.seal(struct.pack('<II', r.LCD, 96)), (REAL / 'lcdbright.acf').read_bytes())
+        self.assertEqual(r.unseal((REAL / 'gsensorlv.cfg').read_bytes(), r.GSENSOR)[0], 2)
+
+    def test_heure(self):
+        b = r.encode_time(datetime(2026, 12, 25, 19, 30, 5))
+        self.assertEqual((len(b), b[:10], tuple(b[10:16])), (20, b'CARBOXTIME', (126, 11, 25, 19, 30, 5)))
+
+    def test_ecriture(self):
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(r, 'BACKUPS', Path(t) / 'sauvegardes'):
+            card = Path(t) / 'carte'
+            with self.assertRaises(ValueError): r.write(card, {'lcd': 80})
+            (card / 'dcim').mkdir(parents=True); (card / 'setting').mkdir()
+            for p in REAL.iterdir(): (card / 'setting' / p.name).write_bytes(p.read_bytes())
+            for bad in ({}, {'gsensor': 6}, {'lcd': '80'}, {'audio': 1}, {'delay': -1}):
+                with self.assertRaises(ValueError): r.write(card, bad)
+            out = r.write(card, {'audio': False, 'gsensor': 3, 'lcd': 80, 'delay': 0})
+            self.assertEqual(r.read(card), {'audio': False, 'gsensor': 3, 'lcd': 80})
+            for p in REAL.iterdir(): self.assertEqual((Path(out['backup']) / p.name).read_bytes(), p.read_bytes())
+            self.assertEqual((card / 'setting/camera1.cfg').read_bytes(), (REAL / 'camera1.cfg').read_bytes())
+
+class Capteur(unittest.TestCase):
+    def test_retournement_et_melange(self):
+        self.assertEqual(recnano.shock([[0, 0, 1, 0], [1, 0, -1, 0]]), 0)
+        self.assertEqual(recnano.shock([[0, 0, 1, 0], [1, 0, 1, 0], [2, 0, 3, 0]]), 2)
+        self.assertTrue(recnano.mixed([[5, 0, 0, 0], [1, 0, 0, 0]]))
+
+if __name__ == '__main__': unittest.main()
