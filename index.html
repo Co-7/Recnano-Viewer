@@ -1,49 +1,530 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lecteur recNANO</title>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>recNANO</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f3c33c'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%2317181a'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23f3c33c'/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;height:100vh;display:grid;grid-template-columns:320px 1fr;background:#14171a;color:#e6e8ea;font:15px system-ui,sans-serif}
-aside{border-right:1px solid #2c3238;display:flex;flex-direction:column;min-height:0}.top{padding:14px}h1{font-size:18px;margin:0 0 10px}select{width:100%;padding:7px;background:#20252a;color:inherit;border:1px solid #3a4249;border-radius:6px}
-#list{overflow:auto;flex:1}#list button{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;padding:9px 14px;text-align:left;background:none;border:0;border-bottom:1px solid #22272c;color:inherit;font:inherit;cursor:pointer}
-#list button:hover{background:#1d2226}#list button[aria-current=true]{background:#26414f}small{color:#a3acb4}.ev{color:#ffb45c}
-main{padding:18px;overflow:auto;min-width:0}video{width:100%;max-height:62vh;background:#000;border-radius:8px}canvas{width:100%;height:170px;display:block;margin-top:12px;cursor:pointer}
-.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0}.bar a{color:#8fd0f0}#msg{color:#ffb45c;min-height:1.3em}
-.row{display:flex;gap:8px;margin:8px 0}.row button{flex:1;padding:8px;background:#26414f;color:inherit;border:0;border-radius:6px;font:inherit;cursor:pointer}.row button:disabled{opacity:.45;cursor:default}
-dialog{background:#1b2024;color:inherit;border:1px solid #3a4249;border-radius:10px;width:min(480px,94vw);padding:20px}dialog::backdrop{background:#000a}h2{margin:0;font-size:18px}#form label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0}#form label:first-of-type{justify-content:start}#form select,#form input[type=number]{width:150px;padding:7px;background:#20252a;color:inherit;border:1px solid #3a4249;border-radius:6px}#tDelay{width:80px!important}#res{color:#ffb45c;overflow-wrap:anywhere}
-@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:38vh 1fr}}
-</style></head><body><aside><div class="top"><h1>recNANO</h1><select id="src" aria-label="Carte ou dossier"></select><div class="row"><button id="scan">Rechercher la carte</button><button id="cfg" disabled>Réglages</button></div><select id="sort" aria-label="Trier"><option value="date">Par date</option><option value="shock">Par choc le plus fort</option><option value="event">Vidéos protégées (_G) seulement</option></select></div><div id="list">Analyse des vidéos…</div></aside>
-<main><div id="msg" role="status">Choisis une vidéo.</div><video id="v" controls></video><canvas id="c" aria-label="Courbe de l'accéléromètre"></canvas>
-<div class="bar"><span id="now"></span><a id="mp4" hidden>Exporter en MP4</a><a id="csv" hidden>Exporter le capteur en CSV</a></div></main>
-<dialog id="dlg"><form id="form" method="dialog"><h2>Réglages de la caméra</h2><p id="card"></p>
-<label><input type="checkbox" id="tOn" checked> Régler la date et l’heure sur celles du PC</label><label class="in">Délai avant d’allumer la caméra <span><input type="number" id="tDelay" min="0" max="3600" value="60"> s</span></label>
-<label>Enregistrer le son<select id="audio"><option value="">Ne pas changer</option><option value="1">Oui</option><option value="0">Non</option></select></label>
-<label>Sensibilité aux chocs<select id="gs"><option value="">Ne pas changer</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
-<label>Luminosité de l’écran (32 à 128)<input type="number" id="lcd" min="32" max="128" placeholder="Ne pas changer"></label>
-<p><small>Une copie des réglages actuels est gardée sur le PC avant l’écriture.</small></p><p id="res" role="status"></p><div class="row"><button type="button" id="close">Fermer</button><button type="submit" id="save">Écrire sur la carte</button></div></form></dialog>
+:root {
+  color-scheme: dark;
+  --bg: #121314; --panel: #1a1b1d; --raised: #242629; --hover: #202224;
+  --line: #2d2f33; --line-strong: #45484e;
+  --text: #f0f0ee; --muted: #a5a7ab;
+  --accent: #f3c33c; --on-accent: #1b1705;
+  --rec: #ff6b60; --warn: #f0a35a; --ok: #6cc791;
+  --x: #3987e5; --y: #d95926; --z: #199e70;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto 1fr;
+  background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, "Segoe UI", sans-serif;
+}
+h1, h2, h3, p, ol { margin: 0; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Boutons et menus */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px;
+  background: var(--raised); border: 1px solid var(--line); border-radius: 8px;
+  color: var(--text); text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.btn:hover { border-color: var(--line-strong); background: #2b2d31; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn.primary:hover { background: #ffd35a; }
+.btn:disabled { opacity: .45; cursor: default; pointer-events: none; }
+.btn.icon { width: 40px; padding: 0; }
+svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+select {
+  appearance: none; min-height: 40px; padding: 0 36px 0 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a5a7ab' stroke-width='1.8'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center;
+  text-overflow: ellipsis; cursor: pointer;
+}
+select:hover { border-color: var(--line-strong); }
+
+/* En-tete */
+header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: 12px; }
+.brand svg { width: 28px; height: 28px; }
+h1 { font-size: 18px; font-weight: 650; }
+#src { width: 320px; min-width: 0; flex: 0 1 auto; }
+.push { flex: 1; }
+
+/* Liste */
+.app { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 0; }
+aside { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
+.tools { display: grid; gap: 10px; padding: 16px; border-bottom: 1px solid var(--line); }
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--bg); border-radius: 10px; }
+.seg label { flex: 1; position: relative; cursor: pointer; }
+.seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.seg span { display: block; padding: 5px 10px; border-radius: 7px; text-align: center; color: var(--muted); white-space: nowrap; }
+.seg label:hover span { color: var(--text); }
+.seg input:checked + span { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); }
+#progress { font-size: 13px; color: var(--muted); }
+#list { flex: 1; overflow: auto; padding: 0 8px 16px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+#list h3 { position: sticky; top: 0; z-index: 1; padding: 16px 8px 8px; background: var(--panel); font-size: 13px; font-weight: 600; color: var(--muted); }
+.item {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; width: 100%; padding: 9px 12px;
+  background: none; border: 0; border-radius: 8px; text-align: left; cursor: pointer; scroll-margin: 48px 0 8px;
+}
+.item:hover { background: var(--hover); }
+.item[aria-current=true] { background: var(--raised); box-shadow: inset 3px 0 0 var(--accent); }
+.item .when { font-weight: 550; font-variant-numeric: tabular-nums; }
+.item .size, .item .state { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.item .state { text-align: right; }
+.item .bad { color: var(--warn); }
+#list .tag { justify-self: end; }
+.tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--rec); }
+.tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.meter { display: inline-block; width: 44px; height: 4px; margin-right: 8px; vertical-align: middle; border-radius: 2px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); }
+
+/* Messages vides */
+.empty { display: grid; justify-items: center; align-content: center; gap: 10px; padding: 48px 28px; text-align: center; color: var(--muted); }
+.empty h2 { font-size: 17px; color: var(--text); }
+.empty p { max-width: 42ch; }
+.empty .btn { margin-top: 10px; }
+.empty > svg { width: 52px; height: 52px; margin-bottom: 6px; color: var(--line-strong); stroke-width: 1.3; }
+#nocard ol { display: grid; gap: 12px; margin: 12px 0; padding: 0; list-style: none; counter-reset: n; text-align: left; color: var(--text); }
+#nocard li { display: flex; align-items: center; gap: 12px; counter-increment: n; }
+#nocard li::before { content: counter(n); flex: none; width: 28px; height: 28px; border: 1px solid var(--line-strong); border-radius: 50%; text-align: center; line-height: 26px; color: var(--accent); }
+
+/* Lecteur */
+main { display: grid; min-width: 0; min-height: 0; overflow: auto; }
+#player { display: flex; flex-direction: column; width: 100%; max-width: 1240px; margin: 0 auto; padding: 24px 28px 32px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 16px; }
+.head > div:first-child { flex: 1 1 260px; min-width: 0; }
+.head h2 { font-size: 21px; line-height: 1.3; font-weight: 620; }
+.sub { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.note { margin-bottom: 16px; padding: 11px 14px; border-radius: 8px; background: #2e2417; color: #f7cf9f; }
+.screen { position: relative; flex: 1 0 260px; max-height: 700px; background: #000; border-radius: 12px; overflow: hidden; }
+video { position: absolute; inset: 0; width: 100%; height: 100%; }
+#cover { position: absolute; inset: 0; background: #0b0b0c; }
+.spin { width: 30px; height: 30px; margin-bottom: 6px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 4s; } }
+
+.chart { margin-top: 16px; padding: 16px 18px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; min-height: 24px; font-variant-numeric: tabular-nums; }
+.legend h3 { margin-right: auto; font-size: 15px; font-weight: 600; }
+.legend .k::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 7px; border-radius: 2px; background: var(--c); vertical-align: middle; }
+.legend .k b { display: inline-block; min-width: 58px; margin-left: 4px; font-weight: 500; text-align: right; }
+#at { color: var(--muted); }
+canvas { display: block; width: 100%; height: 170px; margin-top: 8px; cursor: pointer; }
+#nosensor { padding: 28px 0 24px; color: var(--muted); text-align: center; }
+
+/* Reglages */
+dialog { width: min(540px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; overflow: auto; background: var(--panel); color: inherit; border: 1px solid var(--line-strong); border-radius: 14px; }
+dialog::backdrop { background: #000b; }
+.dhead, .dfoot { padding: 20px 24px; }
+.dhead h2 { font-size: 19px; }
+.dhead p { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.set { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 20px; margin: 0; padding: 16px 24px; border: 0; border-top: 1px solid var(--line); }
+.set .name { font-weight: 550; }
+.set .hint { grid-column: 1; font-size: 13px; color: var(--muted); }
+.set .ctl { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: 10px; }
+.set .seg span { min-width: 38px; }
+.set input[type=number] { width: 88px; min-height: 40px; padding: 0 10px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 8px; }
+.set input[type=range] { width: 160px; accent-color: var(--accent); }
+.set output { min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+.switch { appearance: none; position: relative; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: var(--line-strong); cursor: pointer; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(18px); background: var(--on-accent); }
+.dfoot { border-top: 1px solid var(--line); }
+.dfoot small { font-size: 13px; color: var(--muted); }
+.dfoot .actions { justify-content: flex-end; margin-top: 16px; }
+#res { margin-bottom: 14px; padding: 11px 14px; border-radius: 8px; background: #3a1f1d; color: #ffc2bc; overflow-wrap: anywhere; }
+#res.ok { background: #183024; color: #b5e8ca; }
+
+@media (max-width: 860px) {
+  body { height: auto; min-height: 100dvh; }
+  header { flex-wrap: wrap; padding: 12px 16px; }
+  #src { order: 1; width: 100%; }
+  .app { grid-template-columns: minmax(0, 1fr); }
+  main { order: -1; }
+  aside { border: 0; border-top: 1px solid var(--line); }
+  #list { overflow: visible; }
+  #player { padding: 16px; }
+  .screen { flex: none; aspect-ratio: 16 / 9; }
+  #pick { padding: 28px; }
+  #pick > svg { display: none; }
+}
+@media (max-width: 480px) {
+  header .btn span { display: none; }
+  .set { grid-template-columns: 1fr; padding: 16px; }
+  .set .ctl { grid-column: 1; grid-row: auto; }
+  .dhead, .dfoot { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f3c33c"/><circle cx="16" cy="16" r="8" fill="#17181a"/><circle cx="16" cy="16" r="3" fill="#f3c33c"/></svg>
+    <h1>recNANO</h1>
+  </div>
+  <select id="src" aria-label="Carte ou dossier" hidden></select>
+  <div class="push"></div>
+  <button class="btn" id="scan" aria-label="Rechercher la carte"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg><span>Rechercher la carte</span></button>
+  <button class="btn" id="cfg" aria-label="Réglages" disabled><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg><span>Réglages</span></button>
+</header>
+
+<div class="app" id="app" hidden>
+  <aside>
+    <div class="tools">
+      <div class="seg" role="radiogroup" aria-label="Filtrer">
+        <label><input type="radio" name="filter" value="all" checked><span id="nAll">Toutes</span></label>
+        <label><input type="radio" name="filter" value="event"><span id="nEvent">Protégées</span></label>
+      </div>
+      <select id="sort" aria-label="Trier">
+        <option value="new">Plus récentes d’abord</option>
+        <option value="old">Plus anciennes d’abord</option>
+        <option value="shock">Chocs les plus forts d’abord</option>
+      </select>
+      <div id="progress" hidden></div>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <main>
+    <div class="empty" id="pick">
+      <svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/></svg>
+      <h2 id="pickTitle">Choisis une vidéo</h2>
+      <p id="pickText"></p>
+    </div>
+    <section id="player" hidden>
+      <div class="head">
+        <div><h2 id="title"></h2><div class="sub" id="sub"></div></div>
+        <div class="actions">
+          <button class="btn icon" id="prev" aria-label="Vidéo au-dessus dans la liste" title="Vidéo au-dessus dans la liste"><svg class="i" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+          <button class="btn icon" id="next" aria-label="Vidéo en dessous dans la liste" title="Vidéo en dessous dans la liste"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          <a class="btn" id="mp4"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Exporter en MP4</a>
+        </div>
+      </div>
+      <p class="note" id="note" hidden></p>
+      <div class="screen">
+        <video id="v" controls></video>
+        <div class="empty" id="cover" role="status"><div class="spin" id="spin"></div><h2 id="coverTitle"></h2><p id="coverText"></p></div>
+      </div>
+      <div class="chart">
+        <div class="legend">
+          <h3>Capteur de mouvement</h3>
+          <span id="at"></span>
+          <span class="k" style="--c:var(--x)">X<b id="vx"></b></span>
+          <span class="k" style="--c:var(--y)">Y<b id="vy"></b></span>
+          <span class="k" style="--c:var(--z)">Z<b id="vz"></b></span>
+          <a class="btn" id="csv">Exporter en CSV</a>
+        </div>
+        <canvas id="c" role="img" aria-label="Courbe du capteur de mouvement. Clique pour aller à ce moment de la vidéo."></canvas>
+        <p id="nosensor" hidden></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="empty" id="nocard" hidden>
+  <svg class="i" viewBox="0 0 24 24"><path d="M6 2.5h8l4.5 4.5v13a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 20V3a.5.5 0 0 1 .5-.5zM9 6v3m3-3v3m3-1.5V9"/></svg>
+  <h2 id="ncTitle">Aucune carte recNANO trouvée</h2>
+  <p id="ncText">Une carte neuve doit d’abord filmer une minute dans la caméra, pour que celle-ci crée ses dossiers.</p>
+  <ol id="ncSteps"><li>Éteins la caméra et retire la carte SD</li><li>Insère la carte dans le PC</li><li>Relance la recherche</li></ol>
+  <button class="btn primary" id="scan2">Rechercher la carte</button>
+</div>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+  <form id="form" method="dialog">
+    <div class="dhead"><h2 id="dTitle">Réglages de la caméra</h2><p id="card"></p></div>
+    <div class="set">
+      <label class="name" for="tOn">Mettre à l’heure du PC</label>
+      <div class="hint">Règle la date et l’heure de la caméra</div>
+      <div class="ctl"><input type="checkbox" class="switch" id="tOn" checked></div>
+    </div>
+    <div class="set" id="delayRow">
+      <label class="name" for="tDelay">Délai avant l’allumage</label>
+      <div class="hint">Le temps de remettre la carte dans la caméra</div>
+      <div class="ctl"><input type="number" id="tDelay" min="0" max="3600" value="60" required> s</div>
+    </div>
+    <div class="set">
+      <div class="name">Enregistrer le son</div><div class="hint" id="hAudio"></div>
+      <div class="ctl"><div class="seg" id="audio" role="radiogroup" aria-label="Enregistrer le son"></div></div>
+    </div>
+    <div class="set">
+      <div class="name">Sensibilité aux chocs</div><div class="hint" id="hGs"></div>
+      <div class="ctl"><div class="seg" id="gs" role="radiogroup" aria-label="Sensibilité aux chocs"></div></div>
+    </div>
+    <div class="set">
+      <label class="name" for="lcd">Luminosité de l’écran</label><div class="hint" id="hLcd"></div>
+      <div class="ctl"><input type="range" id="lcd" min="32" max="128"><output id="lcdOut" for="lcd"></output></div>
+    </div>
+    <div class="dfoot">
+      <p id="res" role="status" hidden></p>
+      <small>Seuls les réglages modifiés sont écrits. Les réglages actuels de la carte sont d’abord copiés sur le PC.</small>
+      <div class="actions"><button type="button" class="btn" id="close">Fermer</button><button type="submit" class="btn primary" id="save">Écrire sur la carte</button></div>
+    </div>
+  </form>
+</dialog>
+
 <script>
-const $=s=>document.getElementById(s),v=$('v'),c=$('c'),col=['#ff7b72','#7ee787','#79c0ff'];let all=[],rows=[],cur=null,sid=null,srcs=[];
-function draw(){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.scale(r,r);g.font='12px system-ui';
- if(!rows.length){g.fillStyle='#a3acb4';if(cur!==null)g.fillText('Pas de données de capteur dans cette vidéo',10,24);return}
- const T=Math.max(v.duration||0,rows.at(-1)[0],1),vals=rows.flatMap(x=>x.slice(1)),lo=Math.min(-1,...vals),hi=Math.max(1,...vals),X=t=>36+t/T*(w-44),Y=a=>h-20-(a-lo)/(hi-lo)*(h-42);
- g.fillStyle='#a3acb4';g.strokeStyle='#2c3238';for(const a of[-1,0,1]){g.beginPath();g.moveTo(36,Y(a));g.lineTo(w-8,Y(a));g.stroke();g.fillText(a+' g',4,Y(a)+4)}
- col.forEach((k,i)=>{g.strokeStyle=g.fillStyle=k;g.lineWidth=2;g.beginPath();if(all.find(f=>f.id===cur)?.mixed)rows.forEach(x=>g.fillRect(X(x[0])-2,Y(x[i+1])-2,4,4));else{rows.forEach((x,n)=>n?g.lineTo(X(x[0]),Y(x[i+1])):g.moveTo(X(x[0]),Y(x[i+1])));g.stroke()};g.fillText('XYZ'[i],44+i*20,12)});
- g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(X(v.currentTime),18);g.lineTo(X(v.currentTime),h-18);g.stroke();
- const n=rows.reduce((a,b)=>Math.abs(b[0]-v.currentTime)<Math.abs(a[0]-v.currentTime)?b:a);$('now').textContent=`X ${n[1].toFixed(2)} g · Y ${n[2].toFixed(2)} g · Z ${n[3].toFixed(2)} g`}
-async function stats(f,me){if(f.samples!=null||f.error||!f.size)return;const r=await fetch('/stats/'+me+'/'+f.id);if(r.ok)Object.assign(f,await r.json());else f.error=1}
-const title=f=>f.name+(f.clock?'':' (horloge de la caméra non réglée)')+(f.mixed?' : fichier abîmé, des morceaux d’autres enregistrements sont mélangés':'');
-async function open_(f){cur=f.id;rows=[];$('now').textContent='';$('msg').textContent=title(f);const u=sid+'/'+f.id;v.src='/video/'+u;$('mp4').href='/export/'+u;$('csv').href='/csv/'+u;$('mp4').hidden=$('csv').hidden=false;list();draw();
- const r=await fetch('/sensor/'+u);if(r.ok&&cur===f.id&&u===sid+'/'+f.id){rows=(await r.json()).sort((a,b)=>a[0]-b[0]);await stats(f,sid);if(cur===f.id&&u===sid+'/'+f.id){$('msg').textContent=title(f);list();draw()}}}
-function list(){let a=[...all];const s=$('sort').value;if(s==='shock')a.sort((x,y)=>(y.shock??-1)-(x.shock??-1));if(s==='event')a=a.filter(x=>x.event);const L=$('list'),y=L.scrollTop;L.replaceChildren(...a.map(f=>{const b=document.createElement('button');b.setAttribute('aria-current',f.id===cur);
- const add=(t,s,k)=>{const e=document.createElement(t);e.textContent=s;if(k)e.className=k;b.append(e)};add('span',f.date+' '+f.time);add('span',f.event?'Protégée':'','ev');add('small',(f.size/1e6).toFixed(1)+' Mo');add('small',f.error||!f.size?'illisible':f.samples==null?'':f.mixed?'fichier mélangé':f.samples<2?'sans capteur':'choc '+f.shock.toFixed(2)+' g');b.onclick=()=>open_(f);return b}));L.scrollTop=y;if(!a.length)L.textContent='Aucune vidéo.'}
-v.onerror=async()=>{if(cur===null)return;const i=cur,r=await fetch('/video/'+sid+'/'+i,{headers:{Range:'bytes=0-1'}});if(i===cur)$('msg').textContent=r.ok?"Ton navigateur ne lit pas le H.264 : exporte en MP4 et ouvre avec VLC.":await r.text()};
-v.ontimeupdate=v.onloadedmetadata=v.onseeked=draw;onresize=draw;$('sort').onchange=list;
-c.onclick=e=>{if(v.duration)v.currentTime=Math.max(0,Math.min(1,(e.offsetX-36)/(c.clientWidth-44)))*Math.max(v.duration,rows.at(-1)?.[0]||0)};
-async function load(){cur=null;rows=[];all=[];v.removeAttribute('src');v.load();$('mp4').hidden=$('csv').hidden=true;$('now').textContent='';draw();const s=srcs.find(x=>x.id==$('src').value);sid=s?s.id:null;$('cfg').disabled=!s?.card;
- if(!s){$('list').textContent='';$('msg').textContent='Aucune carte recNANO trouvée. Insère la carte SD, puis clique sur « Rechercher la carte ».';return}
- $('msg').textContent='Choisis une vidéo.';$('list').textContent='Analyse des vidéos…';const me=sid;try{const r=await fetch('/list/'+me);if(!r.ok)throw 0;const j=await r.json();if(me!==sid)return;all=j;list();const f=all.find(x=>'#'+x.id===location.hash);if(f)open_(f);if(!s.card){let n=0;for(const x of all){await stats(x,me);if(me!==sid||all!==j)return;if(++n%15===0)list()}list()}}catch{if(me===sid)$('list').textContent='Erreur de lecture.'}}
-async function scan(){const old=$('src').value;srcs=await(await fetch('/api/sources')).json();$('src').replaceChildren(...srcs.map(s=>new Option((s.card?'Carte : ':'Dossier : ')+s.path,s.id)));$('src').hidden=!srcs.length;if(srcs.some(s=>String(s.id)===old))$('src').value=old;await load()}
-async function cfg(){$('res').textContent='';$('card').textContent=srcs.find(s=>s.id===sid).path;const r=await fetch('/settings/'+sid),j=r.ok?await r.json():{};$('audio').value=$('gs').value=$('lcd').value='';
- $('audio').options[0].text='Ne pas changer'+(j.audio==null?'':j.audio?' (oui)':' (non)');$('gs').options[0].text='Ne pas changer'+(j.gsensor==null?'':` (${j.gsensor})`);$('lcd').placeholder='Inchangé'+(j.lcd==null?'':` (${j.lcd})`);if(!$('dlg').open)$('dlg').showModal()}
-$('scan').onclick=scan;$('src').onchange=load;$('cfg').onclick=cfg;$('close').onclick=()=>$('dlg').close();$('tOn').onchange=()=>$('tDelay').disabled=!$('tOn').checked;
-$('form').onsubmit=async e=>{e.preventDefault();const w={};if($('tOn').checked)w.delay=+$('tDelay').value;if($('audio').value)w.audio=$('audio').value==='1';if($('gs').value)w.gsensor=+$('gs').value;if($('lcd').value)w.lcd=+$('lcd').value;
- $('save').disabled=true;try{const r=await fetch('/settings/'+sid,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(w)}),j=await r.json();if(r.ok)await cfg();$('res').textContent=r.ok?'Écrit et vérifié.'+(j.time?' Heure écrite : '+j.time+'.':'')+' Éjecte la carte proprement, puis allume la caméra.':j.error}catch{$('res').textContent='Le programme ne répond plus.'}$('save').disabled=false};
-scan().then(()=>{if(location.hash==='#reglages'&&!$('cfg').disabled)cfg()}).catch(()=>$('list').textContent='Erreur de lecture.');
-</script></body></html>
+const $ = id => document.getElementById(id);
+const v = $('v'), c = $('c');
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const num = (x, d) => x.toLocaleString('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d}).replace('-', '−');
+const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const size = b => b < 1e6 ? num(b / 1e3, 0) + ' ko' : num(b / 1e6, b < 1e7 ? 1 : 0) + ' Mo';
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+let srcs = [], sid = null;      // sources, source ouverte
+let all = [], shown = [];       // videos, videos affichees dans l'ordre
+let cur = null, rows = [];      // video ouverte, mesures du capteur
+let hover = null, sensorState = 'load', running = null;
+
+/* ---------- Liste ---------- */
+const filter = () => document.querySelector('[name=filter]:checked').value;
+function day(f) {
+  if (!f.clock) return 'Horloge de la caméra non réglée';
+  const [y, m, d] = f.date.split('-').map(Number);
+  const s = new Date(y, m - 1, d).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+  return s[0].toUpperCase() + s.slice(1);
+}
+function fillState(f) {
+  const s = f.state; if (!s) return;
+  s.className = 'state'; s.replaceChildren();
+  if (!f.size) { s.textContent = 'Fichier vide'; s.classList.add('bad'); }
+  else if (f.error) { s.textContent = 'Illisible'; s.classList.add('bad'); }
+  else if (f.samples == null) return;
+  else if (f.mixed) { s.textContent = 'Abîmée'; s.classList.add('bad'); }
+  else if (f.samples < 2) s.textContent = 'Sans capteur';
+  else {
+    const m = el('span', 'meter'), i = el('i'); i.style.width = Math.min(100, f.shock * 100) + '%'; m.append(i);
+    s.append(m, 'choc ' + num(f.shock, 2) + ' g');
+  }
+}
+function render() {
+  const mode = $('sort').value, L = $('list'), y = L.scrollTop;
+  shown = filter() === 'event' ? all.filter(f => f.event) : [...all];
+  if (mode === 'new') shown.reverse();
+  const force = f => f.samples > 1 && !f.mixed ? f.shock : -1;
+  if (mode === 'shock') shown.sort((a, b) => force(b) - force(a));
+  $('nAll').textContent = `Toutes (${all.length})`;
+  $('nEvent').textContent = `Protégées (${all.filter(f => f.event).length})`;
+  const out = []; let last = null;
+  for (const f of shown) {
+    const d = day(f);
+    if (mode !== 'shock' && d !== last) out.push(el('h3', '', last = d));
+    const b = el('button', 'item'); f.el = b;
+    b.setAttribute('aria-current', f === cur);
+    b.append(el('span', 'when', mode === 'shock' && f.clock ? f.date.split('-').reverse().join('/') + ' ' + f.time : f.time),
+      f.event ? el('span', 'tag', 'Protégée') : el('span'), el('span', 'size', size(f.size)), f.state = el('span', 'state'));
+    fillState(f); b.onclick = () => openVideo(f); out.push(b);
+  }
+  if (!shown.length) out.push(all.length
+    ? emptyBox('Aucune vidéo protégée', 'Les vidéos protégées par le bouton d’urgence ou par un choc apparaissent ici.')
+    : emptyBox('Aucune vidéo', 'Ce dossier ne contient aucune vidéo de la caméra.'));
+  L.replaceChildren(...out); L.scrollTop = y; nav();
+}
+function emptyBox(title, text) { const e = el('div', 'empty'); e.append(el('h2', '', title), el('p', '', text)); return e; }
+function nav() { const i = shown.indexOf(cur); $('prev').disabled = i < 1; $('next').disabled = i < 0 || i === shown.length - 1; }
+
+async function stats(f, me) {
+  if (f.samples != null || f.error || !f.size) return;
+  const r = await fetch(`/stats/${me}/${f.id}`);
+  if (r.ok) Object.assign(f, await r.json()); else f.error = true;
+  fillState(f);
+}
+/* Lit le capteur de toutes les videos. Sur une carte (lente), seulement pour trier par choc. */
+async function analyse() {
+  const s = srcs.find(x => x.id === sid), mine = all;
+  if (!s || running === mine || (s.card && $('sort').value !== 'shock')) return;
+  if (!mine.some(f => f.samples == null && !f.error && f.size)) return;
+  running = mine; let n = 0;
+  try {
+    for (const f of mine) {
+      $('progress').hidden = false; $('progress').textContent = `Recherche des chocs : ${++n} sur ${mine.length}`;
+      await stats(f, s.id);
+      if (all !== mine) return;
+    }
+    if ($('sort').value === 'shock') render();
+  } catch { /* programme arrete : signale a la prochaine action */ }
+  finally { if (running === mine) running = null; if (all === mine) $('progress').hidden = true; }
+}
+
+/* ---------- Lecteur ---------- */
+function cover(title, text, busy) { $('cover').hidden = title == null; $('spin').hidden = !busy; $('coverTitle').textContent = title || ''; $('coverText').textContent = text || ''; }
+function describe(f) {
+  $('title').textContent = f.clock ? `${day(f)}, ${f.time}` : `Vidéo de ${f.time}`;
+  $('sub').replaceChildren(el('span', '', f.name), el('span', '', size(f.size)), ...(f.event ? [el('span', 'tag', 'Protégée')] : []));
+  const notes = [];
+  if (f.mixed) notes.push('Ce fichier est abîmé : des morceaux d’autres enregistrements y sont mélangés.');
+  if (!f.clock) notes.push('L’horloge de la caméra n’était pas réglée : la date et l’heure sont fausses.');
+  $('note').hidden = !notes.length; $('note').textContent = notes.join(' ');
+}
+async function openVideo(f) {
+  cur?.el?.setAttribute('aria-current', false);
+  cur = f; rows = []; hover = null; sensorState = 'load';
+  f.el?.setAttribute('aria-current', true); f.el?.scrollIntoView({block: 'nearest'}); nav();
+  $('pick').hidden = true; $('player').hidden = false; describe(f);
+  const u = `${sid}/${f.id}`;
+  cover('Préparation de la vidéo…', '', true);
+  v.src = '/video/' + u; $('mp4').hidden = !f.size; $('mp4').href = '/export/' + u; $('csv').href = '/csv/' + u; draw();
+  if (matchMedia('(max-width: 860px)').matches) scrollTo({top: 0});
+  try {
+    const r = await fetch('/sensor/' + u); if (!r.ok) throw 0;
+    const data = (await r.json()).sort((a, b) => a[0] - b[0]);
+    if (cur !== f) return;
+    rows = data; sensorState = rows.length ? 'ok' : 'none'; draw();
+    await stats(f, sid); if (cur === f) { describe(f); draw(); }
+  } catch { if (cur === f && sensorState === 'load') { sensorState = 'error'; draw(); } }
+}
+v.onerror = async () => {
+  const f = cur; if (!f) return;
+  try {
+    const r = await fetch(`/video/${sid}/${f.id}`, {headers: {Range: 'bytes=0-1'}}), text = r.ok ? '' : await r.text();
+    if (cur !== f) return;
+    if (r.ok && f.mixed) cover('Vidéo abîmée', 'Le navigateur n’arrive pas à la lire. Essaie de l’exporter en MP4 et de l’ouvrir avec VLC.');
+    else if (r.ok) cover('Ton navigateur ne lit pas cette vidéo', 'Exporte-la en MP4, puis ouvre-la avec VLC.');
+    else if (text.startsWith('ffmpeg')) cover('ffmpeg est introuvable', 'Installe-le pour lire les vidéos ici, ou ouvre les fichiers .ts avec VLC.');
+    else cover('Vidéo illisible', f.size ? 'Le fichier est trop abîmé pour être lu.' : 'Le fichier est vide.');
+  } catch { if (cur === f) cover('Le programme ne répond plus', 'Relance recnano, puis recharge cette page.'); }
+};
+v.onloadedmetadata = () => { cover(null); draw(); };
+v.ontimeupdate = v.onseeked = () => draw();
+$('prev').onclick = () => openVideo(shown[shown.indexOf(cur) - 1]);
+$('next').onclick = () => openVideo(shown[shown.indexOf(cur) + 1]);
+
+/* ---------- Courbe ---------- */
+const PAD = {l: 44, r: 12, t: 10, b: 24};
+const span = () => Math.max(v.duration || 0, rows.at(-1)?.[0] || 0, 1);
+const timeAt = e => Math.max(0, Math.min(1, (e.offsetX - PAD.l) / (c.clientWidth - PAD.l - PAD.r))) * span();
+function draw() {
+  const has = rows.length > 0;
+  c.hidden = !has; $('csv').hidden = !has; $('nosensor').hidden = has;
+  document.querySelectorAll('.legend .k').forEach(k => k.hidden = !has);
+  if (!has) {
+    $('at').textContent = '';
+    $('nosensor').textContent = {load: 'Lecture du capteur…', none: 'Cette vidéo ne contient pas de données du capteur.', error: 'Impossible de lire les données du capteur.'}[sensorState] || '';
+    return;
+  }
+  const r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (!w) return;
+  c.width = w * r; c.height = h * r;
+  const g = c.getContext('2d'); g.scale(r, r); g.font = '12px system-ui, sans-serif';
+  const T = span(); let lo = -1, hi = 1;
+  for (const x of rows) for (let k = 1; k < 4; k++) { lo = Math.min(lo, x[k]); hi = Math.max(hi, x[k]); }
+  const X = t => PAD.l + t / T * (w - PAD.l - PAD.r), Y = a => h - PAD.b - (a - lo) / (hi - lo) * (h - PAD.t - PAD.b);
+  const line = (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+  const ink = css('--muted'), grid = css('--line');
+  g.fillStyle = ink; g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
+  const gs = Math.max(1, Math.ceil((hi - lo) / 5));
+  for (let a = Math.ceil(lo / gs) * gs; a <= hi; a += gs) { g.strokeStyle = a === 0 ? css('--line-strong') : grid; line(PAD.l, Y(a), w - PAD.r, Y(a)); g.fillText(num(a, 0) + ' g', PAD.l - 8, Y(a)); }
+  const step = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600].find(s => T / s <= Math.max(2, w / 110)) || 7200;
+  g.textBaseline = 'alphabetic';
+  for (let t = 0; t <= T; t += step) { g.textAlign = t === 0 ? 'left' : X(t) > w - 24 ? 'right' : 'center'; g.fillText(clock(t), X(t), h - 5); }
+  ['--x', '--y', '--z'].forEach((k, i) => {
+    g.strokeStyle = g.fillStyle = css(k); g.lineWidth = 2; g.lineJoin = 'round';
+    if (cur.mixed || rows.length === 1) return rows.forEach(x => g.fillRect(X(x[0]) - 2, Y(x[i + 1]) - 2, 4, 4));
+    g.beginPath(); rows.forEach((x, n) => n ? g.lineTo(X(x[0]), Y(x[i + 1])) : g.moveTo(X(x[0]), Y(x[i + 1]))); g.stroke();
+  });
+  g.lineWidth = 2; g.strokeStyle = css('--accent'); line(X(v.currentTime), PAD.t, X(v.currentTime), h - PAD.b);
+  const t = hover ?? v.currentTime, n = rows.reduce((a, b) => Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a);
+  if (hover != null && Math.abs(n[0] - t) <= 3) {
+    g.lineWidth = 1; g.strokeStyle = ink; line(X(n[0]), PAD.t, X(n[0]), h - PAD.b);
+    ['--x', '--y', '--z'].forEach((k, i) => { g.beginPath(); g.arc(X(n[0]), Y(n[i + 1]), 5, 0, 7); g.fillStyle = css(k); g.fill(); g.lineWidth = 2; g.strokeStyle = css('--panel'); g.stroke(); });
+  }
+  const far = Math.abs(n[0] - t) > 3;  // le capteur s'arrete parfois avant la video
+  $('at').textContent = far ? 'pas de mesure à ' + clock(t) : 'à ' + clock(n[0]);
+  ['vx', 'vy', 'vz'].forEach((id, i) => $(id).textContent = far ? '–' : num(n[i + 1], 2) + ' g');
+}
+c.onpointermove = e => { hover = timeAt(e); draw(); };
+c.onpointerleave = () => { hover = null; draw(); };
+c.onclick = e => { if (v.duration) v.currentTime = Math.min(timeAt(e), v.duration); };
+new ResizeObserver(() => { if (cur) draw(); }).observe(document.querySelector('.chart'));
+
+/* ---------- Sources ---------- */
+function blank(title, text, steps) { $('app').hidden = true; $('nocard').hidden = false; $('ncTitle').textContent = title; $('ncText').textContent = text; $('ncSteps').hidden = !steps; }
+const noCardText = $('ncText').textContent;
+async function load() {
+  cur = null; rows = []; all = []; v.removeAttribute('src'); v.load();
+  $('player').hidden = true; $('pick').hidden = false; $('progress').hidden = true;
+  const s = srcs.find(x => x.id === +$('src').value); sid = s ? s.id : null;
+  $('cfg').disabled = !s?.card; $('cfg').title = s && !s.card ? 'Disponible quand une carte SD est ouverte' : '';
+  if (!s) return blank('Aucune carte recNANO trouvée', noCardText, true);
+  $('src').title = s.path; $('nocard').hidden = true; $('app').hidden = false;
+  $('list').replaceChildren(emptyBox('Lecture du dossier…', ''));
+  $('pickTitle').textContent = 'Choisis une vidéo';
+  $('pickText').textContent = 'Elle s’affichera ici avec la courbe du capteur de mouvement.';
+  try {
+    const r = await fetch('/list/' + s.id); if (!r.ok) throw 0;
+    const j = await r.json(); if (sid !== s.id) return;
+    all = j; render();
+    if (!all.length) $('pickTitle').textContent = s.card ? 'Carte prête' : 'Aucune vidéo';
+    if (!all.length) $('pickText').textContent = s.card ? 'Elle ne contient pas encore de vidéo, mais tu peux déjà changer les réglages de la caméra.' : 'Rien à lire dans ce dossier.';
+    const f = all.find(x => '#' + x.id === location.hash); if (f) openVideo(f);
+    analyse();
+  } catch { if (sid === s.id) $('list').replaceChildren(emptyBox('Lecture impossible', 'Vérifie que la carte est bien insérée, puis clique sur « Rechercher la carte ».')); }
+}
+async function scan() {
+  const old = $('src').value; $('scan').disabled = $('scan2').disabled = true;
+  try {
+    srcs = await (await fetch('/api/sources')).json();
+    $('src').replaceChildren(...srcs.map(s => new Option((s.card ? 'Carte : ' : 'Dossier : ') + (s.path.split(/[\\/]/).filter(Boolean).pop() || s.path), s.id)));
+    $('src').hidden = !srcs.length;
+    if (srcs.some(s => String(s.id) === old)) $('src').value = old;
+    await load();
+  } catch { blank('Le programme ne répond plus', 'Relance recnano, puis recharge cette page.', false); }
+  finally { $('scan').disabled = $('scan2').disabled = false; }
+}
+
+/* ---------- Reglages ---------- */
+let now = {}, lcdTouched = false;
+function radios(id, options) {
+  $(id).replaceChildren(...options.map(([value, text]) => { const l = el('label'), i = el('input'); i.type = 'radio'; i.name = id; i.value = value; l.append(i, el('span', '', text)); return l; }));
+}
+radios('audio', [[1, 'Oui'], [0, 'Non']]); radios('gs', [0, 1, 2, 3, 4, 5].map(n => [n, n]));
+const picked = id => { const i = $(id).querySelector(':checked'); return i ? +i.value : null; };
+const pickRadio = (id, value) => $(id).querySelectorAll('input').forEach(i => i.checked = value != null && +i.value === value);
+function wanted() {
+  const w = {}, a = picked('audio'), g = picked('gs');
+  if ($('tOn').checked) w.delay = +$('tDelay').value;
+  if (a != null && !!a !== now.audio) w.audio = !!a;
+  if (g != null && g !== now.gsensor) w.gsensor = g;
+  if (lcdTouched && +$('lcd').value !== now.lcd) w.lcd = +$('lcd').value;
+  return w;
+}
+function sync() { $('delayRow').hidden = !$('tOn').checked; $('tDelay').disabled = !$('tOn').checked; $('save').disabled = !Object.keys(wanted()).length; }
+function result(text, ok) { $('res').hidden = !text; $('res').textContent = text || ''; $('res').className = ok ? 'ok' : ''; if (text) $('res').scrollIntoView({block: 'nearest'}); }
+async function readSettings() {
+  const r = await fetch('/settings/' + sid); now = r.ok ? await r.json() : {}; lcdTouched = false;
+  const hint = (id, value, more = '') => $(id).textContent = (value == null ? 'Réglage actuel inconnu' : 'Actuellement : ' + value) + more;
+  hint('hAudio', now.audio == null ? null : now.audio ? 'oui' : 'non'); hint('hGs', now.gsensor, '. Sens des niveaux non vérifié'); hint('hLcd', now.lcd);
+  pickRadio('audio', now.audio == null ? null : +now.audio); pickRadio('gs', now.gsensor);
+  $('lcd').value = now.lcd ?? 80; $('lcdOut').textContent = now.lcd ?? '–'; sync();
+}
+async function openSettings() {
+  result(''); $('card').textContent = 'Carte : ' + srcs.find(s => s.id === sid).path;
+  try { await readSettings(); } catch { now = {}; sync(); result('Le programme ne répond plus. Relance recnano.'); }
+  if (!$('dlg').open) $('dlg').showModal();
+}
+$('lcd').oninput = () => { lcdTouched = true; $('lcdOut').textContent = $('lcd').value; };
+$('form').oninput = sync;
+$('form').onsubmit = async e => {
+  e.preventDefault(); $('save').disabled = true; result('');
+  try {
+    const r = await fetch('/settings/' + sid, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(wanted())}), j = await r.json();
+    if (!r.ok) result(j.error);
+    else { await readSettings(); result('Réglages écrits et vérifiés.' + (j.time ? ` Heure écrite : ${j.time}.` : '') + ' Éjecte la carte proprement, puis allume la caméra.', true); }
+  } catch { result('Le programme ne répond plus. Relance recnano.'); }
+  sync();
+};
+$('close').onclick = () => $('dlg').close();
+$('cfg').onclick = openSettings;
+$('scan').onclick = $('scan2').onclick = scan;
+$('src').onchange = load;
+$('sort').onchange = () => { render(); $('list').scrollTop = 0; analyse(); };
+document.querySelectorAll('[name=filter]').forEach(i => i.onchange = () => { render(); $('list').scrollTop = 0; });
+
+scan().then(() => { if (location.hash === '#reglages' && !$('cfg').disabled) openSettings(); });
+</script>
+</body>
+</html>
