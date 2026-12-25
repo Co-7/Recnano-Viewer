@@ -26,14 +26,16 @@ def unseal(data, magic):
 def encode_time(t):
     return seal(b'CARBOXTIME' + bytes((t.year - 1900, t.month - 1, t.day, t.hour, t.minute, t.second)))
 
-def find_cards():
+def mounts():
+    """Lecteurs et supports branches."""
     if os.name == 'nt':
-        roots = [Path(f'{c}:/') for c in string.ascii_uppercase if c not in 'ABC']
+        return [Path(f'{c}:/') for c in string.ascii_uppercase if c not in 'ABC']
     elif sys.platform == 'darwin':
-        roots = list(Path('/Volumes').glob('*'))
-    else:
-        roots = [*Path('/run/media').glob('*/*'), *Path('/media').glob('*'), *Path('/media').glob('*/*')]
-    return [r for r in roots if is_card(r)]
+        return list(Path('/Volumes').glob('*'))
+    return [*Path('/run/media').glob('*/*'), *Path('/media').glob('*'), *Path('/media').glob('*/*')]
+
+def find_cards():
+    return [r for r in mounts() if is_card(r)]
 
 def is_card(root):
     try:

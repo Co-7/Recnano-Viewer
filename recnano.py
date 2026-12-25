@@ -7,7 +7,7 @@ ffmpeg est requis pour lire/exporter les videos (sous Windows : ffmpeg.exe a cot
 Format : MPEG-TS, video H.264 (PID 0x1011), son AAC (0x1100) et accelerometre en
 texte clair "X:..Y:..Z:.." dans des PES prives (PID 0x1600), environ 1 mesure/s.
 Echelle deduite, non documentee : au repos la norme vaut ~0.5, donc 1 unite = 2 g."""
-import argparse, hashlib, json, re, shutil, signal, statistics, subprocess, sys, tempfile, threading, webbrowser
+import argparse, hashlib, json, os, re, shutil, signal, statistics, subprocess, sys, tempfile, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, quote
@@ -21,6 +21,8 @@ FFMPEG = next((str(HERE / n) for n in ("ffmpeg.exe", "ffmpeg") if (HERE / n).is_
 NAME = re.compile(r'^(\d{4})-(\d\d)-(\d\d)-(\d\d)-(\d\d)-(\d\d)(_G)?\.ts$', re.I)
 SENSOR = re.compile(rb'\x00\x00\x01\xbd..\x85\x80\x05(.{5})X:(-?\d+\.\d+)Y:(-?\d+\.\d+)Z:(-?\d+\.\d+)', re.S)
 VIDEO = re.compile(rb'\x00\x00\x01[\xe0-\xef]..[\x80-\x8f][\x80-\xff].(.{5})', re.S)
+
+DEPTH = 3  # niveaux de sous-dossiers explores : ouvrir son dossier personnel reste rapide
 
 SCALE = 2  # unites brutes -> g
 
@@ -57,10 +59,42 @@ def shock(rows):
     rest = statistics.median(force)
     return round(max(abs(f - rest) for f in force), 3)
 
+def find_videos(folder):
+    out = []
+    for here, dirs, names in os.walk(folder):
+        deep = len(Path(here).relative_to(folder).parts) >= DEPTH
+        dirs[:] = [] if deep else [d for d in dirs if not d.startswith(('.', '$'))]
+        out += [Path(here, n) for n in names if NAME.match(n)]
+    return sorted((p for p in out if p.is_file()), key=lambda p: p.name)
+
+def browse(text):
+    """Contenu d'un dossier pour la fenetre « Ouvrir un dossier » : noms de sous-dossiers seulement."""
+    here = Path(text).expanduser() if text else Path.home()
+    if not here.is_absolute() or not here.is_dir():
+        raise ValueError('Dossier introuvable')
+    here = here.resolve()
+    dirs, count = [], 0
+    try:
+        with os.scandir(here) as entries:
+            for e in entries:
+                try:
+                    if e.is_dir():
+                        if not e.name.startswith(('.', '$')): dirs.append(e.name)
+                    elif NAME.match(e.name): count += 1
+                except OSError: pass
+    except PermissionError:
+        raise ValueError("Tu n'as pas le droit d'ouvrir ce dossier")
+    home = Path.home()
+    places = [('Dossier personnel', home)] + [(n, home / n) for n in ('Vidéos', 'Videos', 'Documents', 'Téléchargements', 'Downloads') if (home / n).is_dir()]
+    places += [(str(r), r) for r in reglages.mounts() if r.is_dir()] if os.name == 'nt' else [(r.name, r) for r in reglages.mounts() if r.is_dir()]
+    return dict(path=str(here), parent=str(here.parent) if here.parent != here else None, videos=count,
+                dirs=[dict(name=n, path=str(here / n)) for n in sorted(dirs, key=str.casefold)],
+                places=[dict(name=n, path=str(p)) for n, p in places])
+
 class Library:
     def __init__(self, folder, tmp):
         self.root, self.tmp, self.lock, self.recent = folder, Path(tmp), threading.Lock(), []
-        self.files = sorted((p for p in folder.rglob('*') if NAME.match(p.name) and p.is_file()), key=lambda p: p.name)
+        self.files = find_videos(folder)
         self.sensor = {}
 
     def rows(self, i):
@@ -106,12 +140,22 @@ class Library:
             return open(out, 'rb')
 
 class Sources:
-    """Dossier donne en argument + cartes detectees ; l'indice d'un chemin ne change jamais."""
+    """Dossiers ouverts + cartes detectees ; l'indice d'un chemin ne change jamais."""
     def __init__(self, folder, tmp):
-        self.folder, self.tmp, self.paths, self.libs, self.lock = folder, tmp, [], {}, threading.Lock()
+        self.folders, self.tmp, self.paths, self.libs, self.lock = [folder] if folder else [], tmp, [], {}, threading.Lock()
+    def open(self, text):
+        """Ajoute un dossier choisi dans la page et renvoie son indice."""
+        p = Path(text).expanduser()
+        if not text or not p.is_absolute() or not p.is_dir(): raise ValueError('Dossier introuvable')
+        p = p.resolve()
+        with self.lock:
+            if p not in self.folders: self.folders.append(p)
+            if p not in self.paths: self.paths.append(p)
+            return dict(id=self.paths.index(p))
     def listing(self):
         with self.lock:
-            now = ([self.folder] if self.folder else []) + [c for c in reglages.find_cards() if c != self.folder]
+            now = [f for f in self.folders if f.is_dir()]
+            now += [c for c in reglages.find_cards() if c not in now]
             self.paths += [p for p in now if p not in self.paths]
             return [dict(id=self.paths.index(p), path=str(p), card=reglages.is_card(p)) for p in now]
     def lib(self, s, fresh=False):
@@ -161,13 +205,15 @@ def handler(src, port):
                     or self.headers.get('Content-Type') != 'application/json'):
                 return self.json({'error': 'refuse'}, 403)
             m = re.fullmatch(r'/settings/(\d{1,3})', self.path)
-            if not m or int(m[1]) >= len(src.paths): return self.json({'error': 'introuvable'}, 404)
+            pick = {'/api/browse': browse, '/api/open': src.open}.get(self.path)
+            if not pick and (not m or int(m[1]) >= len(src.paths)): return self.json({'error': 'introuvable'}, 404)
             try:
                 want = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length', 0)), 4096)))
                 if not isinstance(want, dict): raise ValueError('Requete invalide')
+                if pick: return self.json(pick(str(want.get('path') or '')))
                 self.json(reglages.write(src.paths[int(m[1])], want))
             except ValueError as e: self.json({'error': str(e)}, 400)
-            except OSError as e: self.json({'error': f'Ecriture impossible : {e}'}, 500)
+            except OSError as e: self.json({'error': f'Lecture impossible : {e}' if pick else f'Ecriture impossible : {e}'}, 500)
         def do_GET(self):
             if self.headers.get('Host') not in hosts:
                 return self.send(b'refuse', 'text/plain', 403)

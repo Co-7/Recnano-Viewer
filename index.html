@@ -117,6 +117,22 @@ video { position: absolute; inset: 0; width: 100%; height: 100%; }
 canvas { display: block; width: 100%; height: 170px; margin-top: 8px; cursor: pointer; }
 #nosensor { padding: 28px 0 24px; color: var(--muted); text-align: center; }
 
+/* Choix d'un dossier */
+#pickDlg { width: min(620px, calc(100vw - 24px)); }
+#pickDlg .body { display: grid; gap: 12px; padding: 0 24px 20px; }
+#places { display: flex; flex-wrap: wrap; gap: 8px; }
+#places .btn { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.path { display: flex; gap: 8px; }
+.path input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 8px; }
+#dirs { height: min(300px, 38vh); overflow: auto; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+#dirs button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; background: none; border: 0; border-radius: 7px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+#dirs button:hover { background: var(--raised); }
+#dirs svg { color: var(--muted); }
+#dirs .empty { height: 100%; padding: 16px; }
+#pickInfo { font-size: 13px; color: var(--muted); }
+#pickInfo.found { color: var(--ok); }
+#pickInfo.bad { color: var(--rec); }
+
 /* Reglages */
 dialog { width: min(540px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; overflow: auto; background: var(--panel); color: inherit; border: 1px solid var(--line-strong); border-radius: 14px; }
 dialog::backdrop { background: #000b; }
@@ -171,6 +187,7 @@ dialog::backdrop { background: #000b; }
   <select id="src" aria-label="Carte ou dossier" hidden></select>
   <div class="push"></div>
   <button class="btn" id="scan" aria-label="Rechercher la carte"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg><span>Rechercher la carte</span></button>
+  <button class="btn" id="folder" aria-label="Ouvrir un dossier"><svg class="i" viewBox="0 0 24 24"><path d="M3 18V6.5A1.5 1.5 0 0 1 4.5 5H9l2.5 2.5h8A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/></svg><span>Ouvrir un dossier</span></button>
   <button class="btn" id="cfg" aria-label="Réglages" disabled><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg><span>Réglages</span></button>
 </header>
 
@@ -231,8 +248,24 @@ dialog::backdrop { background: #000b; }
   <h2 id="ncTitle">Aucune carte recNANO trouvée</h2>
   <p id="ncText">Une carte neuve doit d’abord filmer une minute dans la caméra, pour que celle-ci crée ses dossiers.</p>
   <ol id="ncSteps"><li>Éteins la caméra et retire la carte SD</li><li>Insère la carte dans le PC</li><li>Relance la recherche</li></ol>
-  <button class="btn primary" id="scan2">Rechercher la carte</button>
+  <div class="actions"><button class="btn primary" id="scan2">Rechercher la carte</button><button class="btn" id="folder2">Ouvrir un dossier</button></div>
 </div>
+
+<dialog id="pickDlg" aria-labelledby="pTitle">
+  <form id="pickForm" method="dialog">
+    <div class="dhead"><h2 id="pTitle">Ouvrir un dossier de vidéos</h2><p>Choisis le dossier où tu as copié les vidéos de la caméra.</p></div>
+    <div class="body">
+      <div id="places"></div>
+      <div class="path">
+        <button type="button" class="btn icon" id="up" aria-label="Dossier parent" title="Dossier parent"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+        <input id="pathIn" aria-label="Chemin du dossier" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="dirs"></div>
+      <p id="pickInfo" role="status"></p>
+    </div>
+    <div class="dfoot"><div class="actions" style="margin:0"><button type="button" class="btn" id="pickClose">Annuler</button><button type="button" class="btn primary" id="pickOpen">Ouvrir ce dossier</button></div></div>
+  </form>
+</dialog>
 
 <dialog id="dlg" aria-labelledby="dTitle">
   <form id="form" method="dialog">
@@ -464,8 +497,8 @@ async function load() {
     analyse();
   } catch { if (sid === s.id) $('list').replaceChildren(emptyBox('Lecture impossible', 'Vérifie que la carte est bien insérée, puis clique sur « Rechercher la carte ».')); }
 }
-async function scan() {
-  const old = $('src').value; $('scan').disabled = $('scan2').disabled = true;
+async function scan(want) {
+  const old = want == null ? $('src').value : String(want); $('scan').disabled = $('scan2').disabled = true;
   try {
     srcs = await (await fetch('/api/sources')).json();
     $('src').replaceChildren(...srcs.map(s => new Option((s.card ? 'Carte : ' : 'Dossier : ') + (s.path.split(/[\\/]/).filter(Boolean).pop() || s.path), s.id)));
@@ -475,6 +508,38 @@ async function scan() {
   } catch { blank('Le programme ne répond plus', 'Relance recnano, puis recharge cette page.', false); }
   finally { $('scan').disabled = $('scan2').disabled = false; }
 }
+
+/* ---------- Choix d'un dossier ---------- */
+let here = null;
+const post = (url, body) => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+function pickInfo(text, cls = '') { $('pickInfo').textContent = text; $('pickInfo').className = cls; }
+async function browse(path) {
+  try {
+    const r = await post('/api/browse', {path}), j = await r.json();
+    if (!r.ok) { pickInfo(j.error, 'bad'); return false; }
+    here = j; $('pathIn').value = j.path; $('up').disabled = !j.parent;
+    $('places').replaceChildren(...j.places.map(p => { const b = el('button', 'btn', p.name); b.type = 'button'; b.onclick = () => browse(p.path); return b; }));
+    $('dirs').replaceChildren(...j.dirs.map(d => {
+      const b = el('button'); b.type = 'button'; b.append($('folder').querySelector('svg').cloneNode(true), d.name); b.onclick = () => browse(d.path); return b;
+    }));
+    if (!j.dirs.length) $('dirs').append(emptyBox('Aucun sous-dossier', ''));
+    $('dirs').scrollTop = 0;
+    pickInfo(j.videos ? `${j.videos} vidéo${j.videos > 1 ? 's' : ''} de la caméra dans ce dossier` : 'Pas de vidéo de la caméra directement ici. Les sous-dossiers proches seront aussi regardés.', j.videos ? 'found' : '');
+    return true;
+  } catch { pickInfo('Le programme ne répond plus. Relance recnano.', 'bad'); return false; }
+}
+$('folder').onclick = $('folder2').onclick = () => { $('pickDlg').showModal(); browse(here?.path || ''); };
+$('up').onclick = () => browse(here.parent);
+$('pickClose').onclick = () => $('pickDlg').close();
+$('pickForm').onsubmit = e => { e.preventDefault(); browse($('pathIn').value.trim()); };
+$('pickOpen').onclick = async () => {
+  if (!here || $('pathIn').value.trim() !== here.path) { if (!await browse($('pathIn').value.trim())) return; }
+  try {
+    const r = await post('/api/open', {path: here.path}), j = await r.json();
+    if (!r.ok) return pickInfo(j.error, 'bad');
+    $('pickDlg').close(); await scan(j.id);
+  } catch { pickInfo('Le programme ne répond plus. Relance recnano.', 'bad'); }
+};
 
 /* ---------- Reglages ---------- */
 let now = {}, lcdTouched = false;
@@ -519,7 +584,7 @@ $('form').onsubmit = async e => {
 };
 $('close').onclick = () => $('dlg').close();
 $('cfg').onclick = openSettings;
-$('scan').onclick = $('scan2').onclick = scan;
+$('scan').onclick = $('scan2').onclick = () => scan();
 $('src').onchange = load;
 $('sort').onchange = () => { render(); $('list').scrollTop = 0; analyse(); };
 document.querySelectorAll('[name=filter]').forEach(i => i.onchange = () => { render(); $('list').scrollTop = 0; });

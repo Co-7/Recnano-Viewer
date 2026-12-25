@@ -58,7 +58,9 @@ Télécharge le projet (**Code → Download ZIP**), décompresse-le, insère la 
 - **Windows :** double-clique sur `recnano.bat`. Le plus simple pour ffmpeg est de copier `ffmpeg.exe` dans le même dossier.
 - **Linux :** `./recnano.sh`
 
-Pour ouvrir un dossier de vidéos déjà copié : `./recnano.sh /chemin/du/dossier`
+Au lancement, le logiciel cherche une carte SD de la caméra. Pour lire des vidéos déjà copiées sur le PC, clique sur **Ouvrir un dossier**. Il regarde aussi dans les sous-dossiers, sur trois niveaux.
+
+On peut aussi donner le dossier au lancement : `./recnano.sh /chemin/du/dossier`
 
 ## Régler la caméra
 
