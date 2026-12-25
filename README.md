@@ -44,7 +44,7 @@ Dans une voiture, colle le support sur le pare-brise près du rétroviseur, sans
 Éteins la caméra, mets la carte dans le PC et ouvre les fichiers `.ts` du dossier `dcim` avec [VLC](https://www.videolan.org/vlc/). Aucun autre logiciel n'est nécessaire.
 
 - `2020-12-26-12-23-27.ts` : vidéo du 26 décembre 2020 à 12 h 23.
-- `..._G.ts` : très probablement une vidéo protégée.
+- `..._G.ts` ou `..._P.ts` : très probablement une vidéo protégée. Le sens exact de chaque lettre reste à confirmer.
 - `2012-02-01-...` : l'horloge de la caméra n'est pas réglée.
 
 ## Le logiciel

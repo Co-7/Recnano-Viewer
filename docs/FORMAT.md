@@ -2,7 +2,9 @@
 
 Relevé sur une vraie carte et dans le code du logiciel officiel (`CarBox2.exe`), pour permettre l'interopérabilité.
 
-## Vidéos : `dcim/AAAA-MM-JJ-HH-MM-SS[_G].ts`
+## Vidéos : `dcim/AAAA-MM-JJ-HH-MM-SS[_G|_P].ts`
+
+`_G` et `_P` ont été vus sur de vraies cartes. Ils marquent très probablement une vidéo protégée.
 
 MPEG-TS, paquets de 188 octets.
 

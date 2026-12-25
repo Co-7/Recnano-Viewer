@@ -18,7 +18,7 @@ import reglages
 HERE = Path(__file__).resolve().parent
 FFMPEG = next((str(HERE / n) for n in ("ffmpeg.exe", "ffmpeg") if (HERE / n).is_file()), None) or shutil.which("ffmpeg")
 
-NAME = re.compile(r'^(\d{4})-(\d\d)-(\d\d)-(\d\d)-(\d\d)-(\d\d)(_G)?\.ts$', re.I)
+NAME = re.compile(r'^(\d{4})-(\d\d)-(\d\d)-(\d\d)-(\d\d)-(\d\d)(_[A-Z]+)?\.ts$', re.I)  # suffixes vus : _G, _P
 SENSOR = re.compile(rb'\x00\x00\x01\xbd..\x85\x80\x05(.{5})X:(-?\d+\.\d+)Y:(-?\d+\.\d+)Z:(-?\d+\.\d+)', re.S)
 VIDEO = re.compile(rb'\x00\x00\x01[\xe0-\xef]..[\x80-\x8f][\x80-\xff].(.{5})', re.S)
 
@@ -33,7 +33,12 @@ def read_sensor(path):
     """[[secondes, x, y, z], ...] ; lu par blocs pour ne pas bloquer les autres requetes."""
     rows, first, tail = [], None, b''
     with open(path, 'rb') as f:
-        while chunk := f.read(1 << 20):
+        while True:
+            try: chunk = f.read(1 << 20)
+            except OSError:
+                if not rows: raise
+                break  # enregistrement coupe avant la fin : on garde le debut
+            if not chunk: break
             buf = tail + chunk
             first = first or VIDEO.search(buf)
             end = 0

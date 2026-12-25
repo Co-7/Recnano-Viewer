@@ -10,6 +10,12 @@ import recnano, reglages as r
 
 REAL = ROOT / 'docs' / 'exemple-setting'
 
+class Videos(unittest.TestCase):
+    def test_noms(self):
+        for n in ('2012-02-01-00-00-03.ts', '2012-02-01-00-00-03_G.ts', '2012-02-01-00-00-03_P.ts'):
+            self.assertTrue(recnano.NAME.match(n), n)
+        self.assertFalse(recnano.NAME.match('film.ts'))
+
 class Reglages(unittest.TestCase):
     def test_identique_a_la_camera(self):
         self.assertEqual(r.seal(struct.pack('<II', r.AUDIO, 1)), (REAL / 'recaudio.acf').read_bytes())
