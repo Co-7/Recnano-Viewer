@@ -1,24 +1,50 @@
 # recNANO : notice et logiciel libre
 
 La **RoadEyes recNANO** est une dashcam Full HD dont le site et le logiciel ont disparu. La caméra, elle, marche toujours.
-Ce dépôt contient sa notice et un petit logiciel Windows / Linux pour lire ses vidéos et la régler.
+Ce logiciel lit ses vidéos et la règle, sous Linux et Windows. La notice de la caméra est plus bas.
 
-- [Démarrage rapide](#démarrage-rapide)
+## Lancer le logiciel
+
+**Linux**
+
+```bash
+git clone https://github.com/Co-7/Recnano-Viewer.git
+cd Recnano-Viewer
+./recnano.sh
+```
+
+**Windows**
+
+1. Installe [Python](https://www.python.org/downloads/) en cochant « Add python.exe to PATH ».
+2. Sur cette page, clique sur **Code → Download ZIP**, puis décompresse le fichier.
+3. Double-clique sur `recnano.bat`.
+
+La page s'ouvre toute seule dans ton navigateur. Mets la carte SD dans le PC et clique sur **Rechercher la carte**, ou sur **Ouvrir un dossier** si tes vidéos sont déjà copiées. Pour quitter, ferme le terminal.
+
+**La vidéo ne s'affiche pas ?** Il manque sans doute `ffmpeg` :
+
+- Fedora : `sudo dnf install ffmpeg-free`
+- Ubuntu, Debian : `sudo apt install ffmpeg`
+- Windows : télécharge [ffmpeg](https://ffmpeg.org/download.html) et copie `ffmpeg.exe` à côté de `recnano.bat`
+
+> **Projet en test.** La lecture des vidéos marche sous Linux. Windows n'a pas encore été essayé. **Évite d'écrire des réglages pour l'instant :** lors d'un essai, la caméra a cessé de filmer ensuite. On ne sait pas encore si c'est dû aux réglages ou à la carte SD. Pour revenir en arrière, voir [Régler la caméra](#régler-la-caméra).
+
+## La notice
+
+- [Démarrer la caméra](#démarrer-la-caméra)
 - [Boutons, prises et voyant](#boutons-prises-et-voyant)
-- [Lire les vidéos](#lire-les-vidéos)
-- [Le logiciel](#le-logiciel)
+- [Lire les vidéos sans le logiciel](#lire-les-vidéos-sans-le-logiciel)
+- [Le logiciel en détail](#le-logiciel-en-détail)
 - [Régler la caméra](#régler-la-caméra)
 - [Problèmes courants](#problèmes-courants)
 - [Caractéristiques](#caractéristiques)
 - [Format des fichiers](docs/FORMAT.md)
 
-> **État du projet :** la lecture des vidéos est testée sous Linux. L'écriture des réglages est testée sur une copie de carte, **pas encore confirmée sur la caméra**. Windows n'a pas encore été testé.
+## Démarrer la caméra
 
-## Démarrage rapide
-
-1. Insère une **carte SD de 32 Go maximum, classe 10**, jusqu'au clic. Formate-la en **FAT32**.
+1. Insère une **carte SD de 32 Go maximum, classe 10**, jusqu'au clic. Formate-la en **FAT32**, et pousse son petit verrou à l'opposé de « LOCK ».
 2. Branche le câble sur la prise USB de la caméra, puis sur l'adaptateur allume-cigare ou un chargeur USB **5 V / 1 A**.
-3. La caméra s'allume et **enregistre toute seule**. Coupe l'alimentation pour l'éteindre.
+3. D'après le guide officiel, la caméra s'allume et **enregistre toute seule**. Coupe l'alimentation pour l'éteindre, et attends que l'écran s'éteigne avant de retirer la carte.
 
 Quand la carte est pleine, les vidéos les plus anciennes sont remplacées.
 
@@ -39,7 +65,7 @@ Dans une voiture, colle le support sur le pare-brise près du rétroviseur, sans
 - **Touches de la télécommande :** le guide officiel ne les décrit pas. Si tu as la télécommande, ouvre une *issue* avec une photo et ce que fait chaque touche.
 - **À l'allumage**, l'écran affiche une version, par exemple `2.1.0.1`.
 
-## Lire les vidéos
+## Lire les vidéos sans le logiciel
 
 Éteins la caméra, mets la carte dans le PC et ouvre les fichiers `.ts` du dossier `dcim` avec [VLC](https://www.videolan.org/vlc/). Aucun autre logiciel n'est nécessaire.
 
@@ -47,20 +73,14 @@ Dans une voiture, colle le support sur le pare-brise près du rétroviseur, sans
 - `..._G.ts` ou `..._P.ts` : très probablement une vidéo protégée. Le sens exact de chaque lettre reste à confirmer.
 - `2012-02-01-...` : l'horloge de la caméra n'est pas réglée.
 
-## Le logiciel
+## Le logiciel en détail
 
-Il affiche les vidéos avec la courbe du capteur de mouvement, les exporte en MP4 et le capteur en CSV, et règle la caméra. Il fonctionne dans le navigateur, reste sur ton PC et ne modifie jamais les vidéos.
+Il affiche les vidéos avec la courbe du capteur de mouvement, les exporte en MP4 et le capteur en CSV, et règle la caméra. Il reste sur ton PC et ne modifie jamais les vidéos.
 
-**Il faut** [Python 3.10 ou plus récent](https://www.python.org/downloads/), et [ffmpeg](https://ffmpeg.org/download.html) pour lire les vidéos dans le logiciel. Les réglages marchent sans ffmpeg.
-
-Télécharge le projet (**Code → Download ZIP**), décompresse-le, insère la carte, puis :
-
-- **Windows :** double-clique sur `recnano.bat`. Le plus simple pour ffmpeg est de copier `ffmpeg.exe` dans le même dossier.
-- **Linux :** `./recnano.sh`
-
-Au lancement, le logiciel cherche une carte SD de la caméra. Pour lire des vidéos déjà copiées sur le PC, clique sur **Ouvrir un dossier**. Il regarde aussi dans les sous-dossiers, sur trois niveaux.
-
-On peut aussi donner le dossier au lancement : `./recnano.sh /chemin/du/dossier`
+- Il demande Python 3.10 ou plus récent. `ffmpeg` sert seulement à lire et exporter les vidéos.
+- **Ouvrir un dossier** regarde aussi dans les sous-dossiers, sur trois niveaux.
+- On peut donner le dossier au lancement : `./recnano.sh /chemin/du/dossier`
+- Si le port 8765 est pris : `./recnano.sh --port 8800`
 
 ## Régler la caméra
 

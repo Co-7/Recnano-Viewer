@@ -253,8 +253,12 @@ def main():
     if a.dossier and not a.dossier.is_dir(): sys.exit(f'Dossier introuvable : {a.dossier}')
     with tempfile.TemporaryDirectory(prefix='recnano-', dir='/var/tmp' if Path('/var/tmp').is_dir() else None, ignore_cleanup_errors=True) as tmp:
         src = Sources(a.dossier and a.dossier.resolve(), tmp)
-        srv = ThreadingHTTPServer(('127.0.0.1', a.port), handler(src, a.port)); srv.daemon_threads = True
         url = f'http://127.0.0.1:{a.port}/'
+        try: srv = ThreadingHTTPServer(('127.0.0.1', a.port), handler(src, a.port))
+        except OSError:
+            if not a.no_browser: webbrowser.open(url)
+            sys.exit(f'Le port {a.port} est deja pris. Si recnano tourne deja, sa page est ici : {url}\nSinon, choisis un autre port : --port {a.port + 1}')
+        srv.daemon_threads = True
         print(f'{url} (Ctrl+C pour quitter)', flush=True)
         if not a.no_browser: threading.Timer(.3, webbrowser.open, [url]).start()
         signal.signal(signal.SIGTERM, signal.default_int_handler); signal.signal(signal.SIGINT, signal.default_int_handler)
