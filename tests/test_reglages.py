@@ -39,6 +39,19 @@ class Reglages(unittest.TestCase):
             for p in REAL.iterdir(): self.assertEqual((Path(out['backup']) / p.name).read_bytes(), p.read_bytes())
             self.assertEqual((card / 'setting/camera1.cfg').read_bytes(), (REAL / 'camera1.cfg').read_bytes())
 
+    def test_carte_neuve(self):
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(r, 'BACKUPS', Path(t) / 'sauvegardes'):
+            card = Path(t) / 'neuve'; card.mkdir()
+            self.assertFalse(r.is_new(card))
+            with self.assertRaises(ValueError): r.write(card, {'lcd': 80})
+            self.assertEqual(list(card.iterdir()), [])
+            with mock.patch.object(r, 'mounts', lambda: [card]), mock.patch.object(r, 'is_fat', lambda p: True), \
+                 mock.patch.object(r.shutil, 'disk_usage', lambda p: mock.Mock(total=8e9)):
+                self.assertEqual(r.find_new(), [card])
+                self.assertIsNone(r.write(card, {'lcd': 80})['backup'])
+                self.assertEqual((r.find_new(), r.find_cards()), ([], [card]))
+            self.assertEqual(r.read(card)['lcd'], 80)
+
 class Capteur(unittest.TestCase):
     def test_retournement_et_melange(self):
         self.assertEqual(recnano.shock([[0, 0, 1, 0], [1, 0, -1, 0]]), 0)

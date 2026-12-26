@@ -147,6 +147,7 @@ dialog::backdrop { background: #000b; }
 .set input[type=number] { width: 88px; min-height: 40px; padding: 0 10px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 8px; }
 .set input[type=range] { width: 160px; accent-color: var(--accent); }
 .set output { min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+#newNote { margin: 0 24px 20px; }
 .switch { appearance: none; position: relative; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: var(--line-strong); cursor: pointer; }
 .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
 .switch:checked { background: var(--accent); }
@@ -212,6 +213,7 @@ dialog::backdrop { background: #000b; }
       <svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/></svg>
       <h2 id="pickTitle">Choisis une vidéo</h2>
       <p id="pickText"></p>
+      <button class="btn primary" id="cfg2" hidden>Régler cette carte</button>
     </div>
     <section id="player" hidden>
       <div class="head">
@@ -246,7 +248,7 @@ dialog::backdrop { background: #000b; }
 <div class="empty" id="nocard" hidden>
   <svg class="i" viewBox="0 0 24 24"><path d="M6 2.5h8l4.5 4.5v13a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 20V3a.5.5 0 0 1 .5-.5zM9 6v3m3-3v3m3-1.5V9"/></svg>
   <h2 id="ncTitle">Aucune carte recNANO trouvée</h2>
-  <p id="ncText">Une carte neuve doit d’abord filmer une minute dans la caméra, pour que celle-ci crée ses dossiers.</p>
+  <p id="ncText">La carte doit être en FAT32, 32 Go maximum.</p>
   <ol id="ncSteps"><li>Éteins la caméra et retire la carte SD</li><li>Insère la carte dans le PC</li><li>Relance la recherche</li></ol>
   <div class="actions"><button class="btn primary" id="scan2">Rechercher la carte</button><button class="btn" id="folder2">Ouvrir un dossier</button></div>
 </div>
@@ -270,6 +272,7 @@ dialog::backdrop { background: #000b; }
 <dialog id="dlg" aria-labelledby="dTitle">
   <form id="form" method="dialog">
     <div class="dhead"><h2 id="dTitle">Réglages de la caméra</h2><p id="card"></p></div>
+    <p class="note" id="newNote" hidden>Carte neuve : les dossiers de la caméra seront créés au moment d’écrire. Les réglages que tu ne touches pas seront laissés à la caméra.</p>
     <div class="set">
       <label class="name" for="tOn">Mettre à l’heure du PC</label>
       <div class="hint">Règle la date et l’heure de la caméra</div>
@@ -481,7 +484,8 @@ async function load() {
   cur = null; rows = []; all = []; v.removeAttribute('src'); v.load();
   $('player').hidden = true; $('pick').hidden = false; $('progress').hidden = true;
   const s = srcs.find(x => x.id === +$('src').value); sid = s ? s.id : null;
-  $('cfg').disabled = !s?.card; $('cfg').title = s && !s.card ? 'Disponible quand une carte SD est ouverte' : '';
+  const usable = !!(s?.card || s?.new);
+  $('cfg').disabled = !usable; $('cfg').title = s && !usable ? 'Disponible quand une carte SD en FAT32 est ouverte' : ''; $('cfg2').hidden = true;
   if (!s) return blank('Aucune carte recNANO trouvée', noCardText, true);
   $('src').title = s.path; $('nocard').hidden = true; $('app').hidden = false;
   $('list').replaceChildren(emptyBox('Lecture du dossier…', ''));
@@ -491,18 +495,22 @@ async function load() {
     const r = await fetch('/list/' + s.id); if (!r.ok) throw 0;
     const j = await r.json(); if (sid !== s.id) return;
     all = j; render();
-    if (!all.length) $('pickTitle').textContent = s.card ? 'Carte prête' : 'Aucune vidéo';
-    if (!all.length) $('pickText').textContent = s.card ? 'Elle ne contient pas encore de vidéo, mais tu peux déjà changer les réglages de la caméra.' : 'Rien à lire dans ce dossier.';
+    if (!all.length) $('pickTitle').textContent = s.new ? 'Carte neuve détectée' : s.card ? 'Carte prête' : 'Aucune vidéo';
+    $('cfg2').hidden = all.length > 0 || !usable;
+    if (!all.length) $('pickText').textContent = s.new ? 'Le plus sûr est de la mettre telle quelle dans la caméra : elle prépare la carte toute seule. Tu peux aussi écrire tes réglages dès maintenant.' : s.card ? 'Elle ne contient pas encore de vidéo, mais tu peux déjà changer les réglages de la caméra.' : 'Rien à lire dans ce dossier.';
     const f = all.find(x => '#' + x.id === location.hash); if (f) openVideo(f);
     analyse();
   } catch { if (sid === s.id) $('list').replaceChildren(emptyBox('Lecture impossible', 'Vérifie que la carte est bien insérée, puis clique sur « Rechercher la carte ».')); }
 }
 async function scan(want) {
-  const old = want == null ? $('src').value : String(want); $('scan').disabled = $('scan2').disabled = true;
+  const seen = srcs.filter(s => s.card || s.new).map(s => s.id);
+  let old = want == null ? $('src').value : String(want); $('scan').disabled = $('scan2').disabled = true;
   try {
     srcs = await (await fetch('/api/sources')).json();
-    $('src').replaceChildren(...srcs.map(s => new Option((s.card ? 'Carte : ' : 'Dossier : ') + (s.path.split(/[\\/]/).filter(Boolean).pop() || s.path), s.id)));
+    $('src').replaceChildren(...srcs.map(s => new Option((s.new ? 'Carte neuve : ' : s.card ? 'Carte : ' : 'Dossier : ') + (s.path.split(/[\\/]/).filter(Boolean).pop() || s.path), s.id)));
     $('src').hidden = !srcs.length;
+    const fresh = srcs.find(s => (s.card || s.new) && !seen.includes(s.id));  // une carte vient d'arriver : on l'ouvre
+    if (want == null && fresh) old = String(fresh.id);
     if (srcs.some(s => String(s.id) === old)) $('src').value = old;
     await load();
   } catch { blank('Le programme ne répond plus', 'Relance recnano, puis recharge cette page.', false); }
@@ -567,6 +575,7 @@ async function readSettings() {
   $('lcd').value = now.lcd ?? 80; $('lcdOut').textContent = now.lcd ?? '–'; sync();
 }
 async function openSettings() {
+  $('newNote').hidden = !srcs.find(s => s.id === sid).new;
   result(''); $('card').textContent = 'Carte : ' + srcs.find(s => s.id === sid).path;
   try { await readSettings(); } catch { now = {}; sync(); result('Le programme ne répond plus. Relance recnano.'); }
   if (!$('dlg').open) $('dlg').showModal();
@@ -578,12 +587,14 @@ $('form').onsubmit = async e => {
   try {
     const r = await fetch('/settings/' + sid, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(wanted())}), j = await r.json();
     if (!r.ok) result(j.error);
-    else { await readSettings(); result('Réglages écrits et vérifiés.' + (j.time ? ` Heure écrite : ${j.time}.` : '') + ' Éjecte la carte proprement, puis allume la caméra.', true); }
+    else {
+      const s = srcs.find(x => x.id === sid); if (s.new) { s.new = false; s.card = true; $('newNote').hidden = true; load(); }
+      await readSettings(); result('Réglages écrits et vérifiés.' + (j.time ? ` Heure écrite : ${j.time}.` : '') + ' Éjecte la carte proprement, puis allume la caméra.', true); }
   } catch { result('Le programme ne répond plus. Relance recnano.'); }
   sync();
 };
 $('close').onclick = () => $('dlg').close();
-$('cfg').onclick = openSettings;
+$('cfg').onclick = $('cfg2').onclick = openSettings;
 $('scan').onclick = $('scan2').onclick = () => scan();
 $('src').onchange = load;
 $('sort').onchange = () => { render(); $('list').scrollTop = 0; analyse(); };

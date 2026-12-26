@@ -7,7 +7,7 @@ Entiers 32 bits little-endian ; le dernier est le XOR de tous les precedents.
   gsensorlv.cfg        0x448812BA, niveau (16 bits), 0 (16 bits), xor
   lcdbright.acf        0x22CB6758, luminosite, xor   (vu sur la carte seulement)
 Les autres fichiers (camera1.cfg = registres du capteur d'image, etc.) ne sont jamais touches."""
-import os, shutil, string, struct, sys
+import os, re, shutil, string, struct, sys
 from datetime import datetime, timedelta
 from functools import reduce
 from pathlib import Path
@@ -37,6 +37,35 @@ def mounts():
 def find_cards():
     return [r for r in mounts() if is_card(r)]
 
+def is_fat(root):
+    """Vrai si root est la racine d'une carte ou cle en FAT (Linux et Windows)."""
+    if os.name == 'nt':
+        import ctypes
+        k, name = ctypes.windll.kernel32, ctypes.create_unicode_buffer(32)
+        drive = root.drive + '\\'
+        return (root == Path(drive) and k.GetDriveTypeW(drive) == 2
+                and bool(k.GetVolumeInformationW(drive, None, 0, None, None, None, name, 32)) and name.value.startswith('FAT'))
+    try:
+        lines = Path('/proc/mounts').read_text(encoding='utf-8', errors='surrogateescape').splitlines()
+    except OSError:
+        return False
+    for line in lines:
+        dev, where, kind = line.split(' ')[:3]
+        where = re.sub(r'\\([0-7]{3})', lambda m: chr(int(m[1], 8)), where)
+        if where == str(root):
+            return kind == 'vfat' and dev.startswith(('/dev/mmcblk', '/dev/sd'))
+    return False
+
+def is_new(root):
+    """Carte ou cle FAT de 64 Go maximum que la camera n'a pas encore utilisee."""
+    try:
+        return root in mounts() and not is_card(root) and is_fat(root) and shutil.disk_usage(root).total <= 64e9
+    except OSError:
+        return False
+
+def find_new():
+    return [r for r in mounts() if is_new(r)]
+
 def is_card(root):
     try:
         return (root / 'dcim').is_dir() and ((root / 'setting').is_dir() or any((root / 'dcim').glob('20*.ts')))
@@ -55,8 +84,8 @@ def read(root):
 
 def write(root, want):
     """Sauvegarde setting/, ecrit seulement les reglages demandes, puis relit."""
-    if not is_card(root):
-        raise ValueError("Ce dossier n'est pas une carte recNANO")
+    if not is_card(root) and not is_new(root):
+        raise ValueError("Ce dossier n'est pas une carte SD utilisable par la recNANO")
     files, when = {}, None
     def integer(key, lo, hi):
         v = want[key]
@@ -80,6 +109,7 @@ def write(root, want):
         saved = BACKUPS / datetime.now().strftime('%Y-%m-%d_%H-%M-%S-%f')
         shutil.copytree(folder, saved)
     folder.mkdir(exist_ok=True)
+    (root / 'dcim').mkdir(exist_ok=True)  # carte neuve
     for name, data in files.items():
         with open(folder / name, 'wb') as f:
             f.write(data); f.flush(); os.fsync(f.fileno())

@@ -160,9 +160,9 @@ class Sources:
     def listing(self):
         with self.lock:
             now = [f for f in self.folders if f.is_dir()]
-            now += [c for c in reglages.find_cards() if c not in now]
+            now += [c for c in reglages.find_cards() + reglages.find_new() if c not in now]
             self.paths += [p for p in now if p not in self.paths]
-            return [dict(id=self.paths.index(p), path=str(p), card=reglages.is_card(p)) for p in now]
+            return [dict(id=self.paths.index(p), path=str(p), card=reglages.is_card(p), new=reglages.is_new(p)) for p in now]
     def lib(self, s, fresh=False):
         with self.lock:
             if fresh or s not in self.libs:

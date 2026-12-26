@@ -86,7 +86,7 @@ Il affiche les vidéos avec la courbe du capteur de mouvement, les exporte en MP
 
 La caméra se règle **par la carte SD**, pas par le câble.
 
-1. Fais d'abord filmer la caméra une minute avec la carte, pour qu'elle crée ses dossiers.
+1. Si la carte est neuve, formate-la en FAT32. Le plus sûr est de la laisser d'abord filmer une minute dans la caméra, qui crée ses propres dossiers. Le logiciel sait aussi les créer sur une carte vide, mais ce n'est pas encore confirmé sur la caméra.
 2. Mets la carte dans le PC, lance le logiciel et clique sur **Rechercher la carte**.
 3. Ouvre **Réglages**, choisis, puis clique sur **Écrire sur la carte**.
 4. Éjecte la carte proprement, remets-la et allume la caméra.
