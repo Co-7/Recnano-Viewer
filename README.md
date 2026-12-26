@@ -27,7 +27,7 @@ La page s'ouvre toute seule dans ton navigateur. Mets la carte SD dans le PC et 
 - Ubuntu, Debian : `sudo apt install ffmpeg`
 - Windows : télécharge [ffmpeg](https://ffmpeg.org/download.html) et copie `ffmpeg.exe` à côté de `recnano.bat`
 
-> **Projet en test.** La lecture des vidéos marche sous Linux. Windows n'a pas encore été essayé. **Évite d'écrire des réglages pour l'instant :** lors d'un essai, la caméra a cessé de filmer ensuite. On ne sait pas encore si c'est dû aux réglages ou à la carte SD. Pour revenir en arrière, voir [Régler la caméra](#régler-la-caméra).
+> **Projet en test.** La lecture des vidéos marche sous Linux. La caméra filme normalement avec une carte réglée par ce logiciel, mais **elle a ignoré la date et l'heure** lors de notre essai. Windows n'a pas encore été essayé.
 
 ## La notice
 
@@ -54,14 +54,15 @@ Dans une voiture, colle le support sur le pare-brise près du rétroviseur, sans
 
 | Élément | Où | À quoi ça sert |
 |---|---|---|
-| **Bouton d'enregistrement d'urgence** | En façade, sous l'écran | Protège la vidéo en cours pour qu'elle ne soit pas effacée |
+| **Bouton d'enregistrement d'urgence** | En façade, sous l'écran | **Double appui** : protège la vidéo en cours pour qu'elle ne soit pas effacée. Le voyant clignote alors vite |
 | **Voyant** | Sous l'écran | Rouge : la caméra enregistre |
 | **Prise USB** | Au dos | Alimentation. Aucune connexion au PC détectée lors de nos essais |
 | **Fente SD** | Sur le côté | Carte mémoire : appuyer jusqu'au clic |
 | **Télécommande** | Fournie | Infrarouge (pas de Wi-Fi). Peut aussi déclencher l'enregistrement d'urgence |
 
 - **Voyant qui clignote :** le guide n'en parle pas. Sur la recNEO, un modèle proche, un clignotement régulier est l'enregistrement normal et un clignotement rapide l'enregistrement d'urgence.
-- **Chocs :** le capteur protège automatiquement les 30 secondes avant et après un choc.
+- **Ce qui est protégé :** la caméra coupe ses vidéos toutes les 3 minutes. Le double appui protège tout le morceau en cours, donc ce qui s'est passé avant et après, et son nom finit par `_P`.
+- **Chocs :** d'après le guide, le capteur protège automatiquement les 30 secondes avant et après un choc. Lors de notre essai (sensibilité 2), un choc léger n'a rien déclenché.
 - **Touches de la télécommande :** le guide officiel ne les décrit pas. Si tu as la télécommande, ouvre une *issue* avec une photo et ce que fait chaque touche.
 - **À l'allumage**, l'écran affiche une version, par exemple `2.1.0.1`.
 
@@ -70,7 +71,8 @@ Dans une voiture, colle le support sur le pare-brise près du rétroviseur, sans
 Éteins la caméra, mets la carte dans le PC et ouvre les fichiers `.ts` du dossier `dcim` avec [VLC](https://www.videolan.org/vlc/). Aucun autre logiciel n'est nécessaire.
 
 - `2020-12-26-12-23-27.ts` : vidéo du 26 décembre 2020 à 12 h 23.
-- `..._G.ts` ou `..._P.ts` : très probablement une vidéo protégée. Le sens exact de chaque lettre reste à confirmer.
+- `..._P.ts` : vidéo protégée avec le bouton.
+- `..._G.ts` : très probablement une vidéo protégée par un choc.
 - `2012-02-01-...` : l'horloge de la caméra n'est pas réglée.
 
 ## Le logiciel en détail
@@ -93,7 +95,7 @@ La caméra se règle **par la carte SD**, pas par le câble.
 
 | Réglage | Remarque |
 |---|---|
-| Date et heure | Heure du PC, plus le délai choisi pour remettre la carte (60 s par défaut) |
+| Date et heure | **Ignoré par la caméra lors de notre essai.** Écrit l'heure du PC, plus le délai choisi pour remettre la carte |
 | Son | Avec ou sans micro |
 | Sensibilité aux chocs | De 0 à 5. Le sens exact des niveaux reste à vérifier |
 | Luminosité de l'écran | De 32 à 128 par prudence. La plage réelle est inconnue |
@@ -102,7 +104,7 @@ Avant chaque écriture, les réglages présents sont copiés dans `recnano-sauve
 
 ## Problèmes courants
 
-- **La date est fausse :** règle-la avec le logiciel. Si l'heure est décalée d'un nombre d'heures rond, c'est sans doute le fuseau horaire : signale-le dans une *issue*.
+- **La date est fausse :** sur la caméra testée, l'horloge repart au 1er février 2012 à chaque allumage, et le réglage par la carte est ignoré. Si tu as réussi à régler la date, avec la télécommande ou autrement, explique comment dans une *issue*.
 - **Impossible d'effacer ou de formater la carte :** elle est sans doute usée. Essaie un autre lecteur, puis remplace-la.
 - **Vidéos mélangées ou illisibles :** c'est souvent la carte. Le logiciel signale les fichiers abîmés.
 - **Le PC ne voit pas la caméra par USB :** c'est normal d'après nos essais. Passe par la carte SD.

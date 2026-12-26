@@ -275,8 +275,8 @@ dialog::backdrop { background: #000b; }
     <p class="note" id="newNote" hidden>Carte neuve : les dossiers de la caméra seront créés au moment d’écrire. Les réglages que tu ne touches pas seront laissés à la caméra.</p>
     <div class="set">
       <label class="name" for="tOn">Mettre à l’heure du PC</label>
-      <div class="hint">Règle la date et l’heure de la caméra</div>
-      <div class="ctl"><input type="checkbox" class="switch" id="tOn" checked></div>
+      <div class="hint">Pas fiable : la caméra a ignoré ce réglage lors de l’essai</div>
+      <div class="ctl"><input type="checkbox" class="switch" id="tOn"></div>
     </div>
     <div class="set" id="delayRow">
       <label class="name" for="tDelay">Délai avant l’allumage</label>
@@ -394,7 +394,7 @@ function describe(f) {
   $('sub').replaceChildren(el('span', '', f.name), el('span', '', size(f.size)), ...(f.event ? [el('span', 'tag', 'Protégée')] : []));
   const notes = [];
   if (f.mixed) notes.push('Ce fichier est abîmé : des morceaux d’autres enregistrements y sont mélangés.');
-  if (!f.clock) notes.push('L’horloge de la caméra n’était pas réglée : la date et l’heure sont fausses.');
+  if (!f.clock) notes.push('L’horloge de la caméra n’était pas réglée : la date est fausse, et l’heure compte depuis l’allumage.');
   $('note').hidden = !notes.length; $('note').textContent = notes.join(' ');
 }
 async function openVideo(f) {
