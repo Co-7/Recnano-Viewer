@@ -3,6 +3,8 @@
 La **RoadEyes recNANO** est une dashcam Full HD dont le site et le logiciel ont disparu. La caméra, elle, marche toujours.
 Ce logiciel lit ses vidéos et la règle, sous Linux et Windows. La notice de la caméra est plus bas.
 
+> **Projet indépendant, sans aucun lien avec RoadEyes.** Le site et le logiciel officiels n'existent plus. Le but est de refaire marcher ces caméras au lieu de les jeter.
+
 ## Lancer le logiciel
 
 **Linux**
@@ -40,6 +42,7 @@ La page s'ouvre toute seule dans ton navigateur. Mets la carte SD dans le PC et 
 - [Problèmes courants](#problèmes-courants)
 - [Caractéristiques](#caractéristiques)
 - [Format des fichiers](docs/FORMAT.md)
+- [Guide officiel de RoadEyes (PDF, français et anglais)](docs/guide-officiel-recnano.pdf)
 
 ## Démarrer la caméra
 
@@ -151,10 +154,14 @@ La caméra n'est pas étanche.
 
 ## Sources
 
-- [Guide de démarrage officiel](https://www.manualslib.com/manual/3991828/Roadeyescams-Recnano.html) (ManualsLib)
+- [Guide de démarrage officiel](docs/guide-officiel-recnano.pdf) (PDF, 2015), aussi sur [ManualsLib](https://www.manualslib.com/manual/3991828/Roadeyescams-Recnano.html)
 - [Fiche produit officielle](https://web.archive.org/web/20230128002941/https://www.road-eyes.com/assets/PRODUCT-SHEET-RECNANO-EN.pdf) (Wayback Machine)
 - [Logiciel Windows officiel](https://web.archive.org/web/20230128002625/https://www.road-eyes.com/assets/recNANO-player.zip) (Wayback Machine ; analysé, jamais exécuté par nos soins)
 
-Projet indépendant, sans lien avec RoadEyes. Code sous [licence MIT](LICENSE).
+## Droits et marques
+
+Ce projet n'est ni affilié à RoadEyes, ni approuvé par la marque. « RoadEyes » et « recNANO » appartiennent à leurs propriétaires et servent ici à désigner la caméra.
+
+Le code est sous [licence MIT](LICENSE). Elle **ne couvre pas** le guide officiel, © 2015 RoadEyes SAS, tous droits réservés : il est gardé ici comme documentation, car le site d'origine a disparu. Si tu en détiens les droits et veux qu'il soit retiré, ouvre une *issue*.
 
 **Tu veux aider ?** N'envoie pas tes vidéos en public : elles montrent des lieux, des visages et des plaques.
