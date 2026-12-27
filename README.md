@@ -33,6 +33,7 @@ La page s'ouvre toute seule dans ton navigateur. Mets la carte SD dans le PC et 
 
 - [Démarrer la caméra](#démarrer-la-caméra)
 - [Boutons, prises et voyant](#boutons-prises-et-voyant)
+- [La télécommande](#la-télécommande)
 - [Lire les vidéos sans le logiciel](#lire-les-vidéos-sans-le-logiciel)
 - [Le logiciel en détail](#le-logiciel-en-détail)
 - [Régler la caméra](#régler-la-caméra)
@@ -58,13 +59,34 @@ Dans une voiture, colle le support sur le pare-brise près du rétroviseur, sans
 | **Voyant** | Sous l'écran | Rouge : la caméra enregistre |
 | **Prise USB** | Au dos | Alimentation. Aucune connexion au PC détectée lors de nos essais |
 | **Fente SD** | Sur le côté | Carte mémoire : appuyer jusqu'au clic |
-| **Télécommande** | Fournie | Infrarouge (pas de Wi-Fi). Peut aussi déclencher l'enregistrement d'urgence |
+| **Télécommande** | Fournie | Infrarouge (pas de Wi-Fi). Voir [La télécommande](#la-télécommande) |
 
 - **Voyant qui clignote :** le guide n'en parle pas. Sur la recNEO, un modèle proche, un clignotement régulier est l'enregistrement normal et un clignotement rapide l'enregistrement d'urgence.
 - **Ce qui est protégé :** la caméra coupe ses vidéos toutes les 3 minutes. Le double appui protège tout le morceau en cours, donc ce qui s'est passé avant et après, et son nom finit par `_P`.
 - **Chocs :** d'après le guide, le capteur protège automatiquement les 30 secondes avant et après un choc. Lors de notre essai (sensibilité 2), un choc léger n'a rien déclenché.
-- **Touches de la télécommande :** le guide officiel ne les décrit pas. Si tu as la télécommande, ouvre une *issue* avec une photo et ce que fait chaque touche.
 - **À l'allumage**, l'écran affiche une version, par exemple `2.1.0.1`.
+
+## La télécommande
+
+<img src="docs/telecommande.jpg" alt="Télécommande de la recNANO : 18 touches rondes, 6 jaunes en haut et 12 grises en dessous" height="420">
+
+Le guide officiel ne décrit pas les touches. Ce tableau est **déduit des symboles, pas encore vérifié sur la caméra** :
+
+| Touche | Rôle probable |
+|---|---|
+| **Mode** | Changer de mode |
+| **Playback** | Revoir les vidéos sur l'écran |
+| **Triangle rouge** | Enregistrement d'urgence, comme le bouton de la caméra |
+| **Haut-parleur +** et **−** | Volume |
+| **Haut-parleur barré** | Couper le son |
+| **Micro barré** | Couper ou remettre le micro |
+| **Menu** | Ouvrir les réglages |
+| **Flèches ▲ ▼ ◀ ▶** (au milieu) | Se déplacer dans le menu |
+| **Flèche retour** (au centre) | Valider ou revenir |
+| **◀◀** et **▶▶** | Reculer et avancer dans une vidéo |
+| **▶**, **pause**, **stop** (en bas) | Lecture, pause, arrêt |
+
+Si elle ne répond pas, change la pile et vise l'avant de la caméra, puis l'arrière : on ne sait pas encore où est le récepteur.
 
 ## Lire les vidéos sans le logiciel
 
