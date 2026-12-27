@@ -95,8 +95,8 @@ Le guide officiel ne décrit pas les touches. La colonne « Essayé » indique c
 | Ligne | Ce qu'elle affiche |
 |---|---|
 | **N/P** | Norme vidéo : NTSC ou PAL. En Europe, laisse PAL |
-| **Calendrier** | Date et heure. Sur la caméra testée, impossible de choisir 2021 ou une année suivante ; on ne sait pas encore pourquoi |
-| **Feuille verte** | Nombre de 0 à 999, `000` sur la caméra testée. Rôle inconnu. Hypothèse à vérifier : le délai en secondes avant l'extinction de l'écran, `000` voulant dire jamais |
+| **Calendrier** | Date et heure. Sur la caméra testée, impossible de choisir 2021 ou une année suivante. **Astuce : règle l'année 10 ans en arrière** (2016 pour 2026), avec le bon mois, le bon jour et la bonne heure, puis ajoute 10 ans en lisant les vidéos |
+| **Feuille verte** | Mode éco : délai en secondes avant l'extinction de l'écran, de 0 à 999. `000` : jamais |
 | **i** | Version, par exemple `2.101` |
 
 Si elle ne répond pas, change la pile et vise l'avant de la caméra, puis l'arrière : on ne sait pas encore où est le récepteur.
@@ -139,7 +139,7 @@ Avant chaque écriture, les réglages présents sont copiés dans `recnano-sauve
 
 ## Problèmes courants
 
-- **La date est fausse :** sur la caméra testée, l'horloge repart au 1er février 2012 à chaque allumage, et le réglage par la carte est ignoré. Le menu de la télécommande permet de régler la date, mais pas au-delà de 2020. On ne sait pas encore si ce réglage tient après une coupure. Si tu as trouvé mieux, explique comment dans une *issue*.
+- **La date est fausse :** sur la caméra testée, l'horloge repart au 1er février 2012 à chaque allumage, et le réglage par la carte est ignoré. Le menu de la télécommande permet de régler la date, mais pas au-delà de 2020 : mets l'année 10 ans en arrière (2016 pour 2026). On ne sait pas encore si ce réglage tient après une coupure. Si tu as trouvé mieux, explique comment dans une *issue*.
 - **Impossible d'effacer ou de formater la carte :** elle est sans doute usée. Essaie un autre lecteur, puis remplace-la.
 - **Vidéos mélangées ou illisibles :** c'est souvent la carte. Le logiciel signale les fichiers abîmés.
 - **Le PC ne voit pas la caméra par USB :** c'est normal d'après nos essais. Passe par la carte SD.
