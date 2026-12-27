@@ -34,6 +34,9 @@ button, select, input { font: inherit; color: inherit; }
 .btn:hover { border-color: var(--line-strong); background: #2b2d31; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .btn.primary:hover { background: #ffd35a; }
+.btn.danger { color: var(--rec); }
+.btn.danger.full { background: var(--rec); border-color: var(--rec); color: #2a0806; font-weight: 600; }
+.btn.danger.full:hover { background: #ff8379; }
 .btn:disabled { opacity: .45; cursor: default; pointer-events: none; }
 .btn.icon { width: 40px; padding: 0; }
 svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -63,6 +66,15 @@ aside { display: flex; flex-direction: column; min-height: 0; background: var(--
 .seg label:hover span { color: var(--text); }
 .seg input:checked + span { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .seg input:focus-visible + span { outline: 2px solid var(--accent); }
+#bar { display: flex; gap: 8px; }
+#bar .btn { flex: 1; padding: 0 10px; }
+.item.pick { grid-template-columns: auto 1fr auto; }
+.box { grid-row: 1 / span 2; width: 20px; height: 20px; border: 1.5px solid var(--line-strong); border-radius: 6px; }
+.item[aria-checked=true] { background: var(--raised); }
+.item[aria-checked=true] .box { border-color: var(--accent); background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%231b1705' stroke-width='2.5'%3E%3Cpath d='m4 9.5 3.5 3.5L14 5.5'/%3E%3C/svg%3E"); }
+#delDlg .body { display: grid; gap: 12px; padding: 0 24px 20px; }
+#delDlg .note { margin: 0; }
+#delErr { padding: 11px 14px; border-radius: 8px; background: #3a1f1d; color: #ffc2bc; }
 #progress { font-size: 13px; color: var(--muted); }
 #list { flex: 1; overflow: auto; padding: 0 8px 16px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 #list h3 { position: sticky; top: 0; z-index: 1; padding: 16px 8px 8px; background: var(--panel); font-size: 13px; font-weight: 600; color: var(--muted); }
@@ -204,6 +216,8 @@ dialog::backdrop { background: #000b; }
         <option value="old">Plus anciennes d’abord</option>
         <option value="shock">Chocs les plus forts d’abord</option>
       </select>
+      <button class="btn" id="choose">Sélectionner</button>
+      <div id="bar" hidden><button class="btn" id="selAll">Tout</button><button class="btn danger" id="selDel">Supprimer</button><button class="btn" id="selEnd">Annuler</button></div>
       <div id="progress" hidden></div>
     </div>
     <div id="list"></div>
@@ -222,6 +236,7 @@ dialog::backdrop { background: #000b; }
           <button class="btn icon" id="prev" aria-label="Vidéo au-dessus dans la liste" title="Vidéo au-dessus dans la liste"><svg class="i" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
           <button class="btn icon" id="next" aria-label="Vidéo en dessous dans la liste" title="Vidéo en dessous dans la liste"><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
           <a class="btn" id="mp4"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Exporter en MP4</a>
+          <button class="btn danger" id="del"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-8.5 0 1 13h9l1-13M10 11v5m4-5v5"/></svg>Supprimer</button>
         </div>
       </div>
       <p class="note" id="note" hidden></p>
@@ -267,6 +282,16 @@ dialog::backdrop { background: #000b; }
     </div>
     <div class="dfoot"><div class="actions" style="margin:0"><button type="button" class="btn" id="pickClose">Annuler</button><button type="button" class="btn primary" id="pickOpen">Ouvrir ce dossier</button></div></div>
   </form>
+</dialog>
+
+<dialog id="delDlg" aria-labelledby="delTitle">
+  <div class="dhead"><h2 id="delTitle"></h2><p id="delFrom"></p></div>
+  <div class="body">
+    <p id="delText"></p>
+    <p class="note" id="delWarn" hidden></p>
+    <p id="delErr" role="alert" hidden></p>
+  </div>
+  <div class="dfoot"><div class="actions" style="margin:0"><button class="btn" id="delNo" autofocus>Annuler</button><button class="btn danger full" id="delYes">Supprimer définitivement</button></div></div>
 </dialog>
 
 <dialog id="dlg" aria-labelledby="dTitle">
@@ -315,6 +340,7 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 let srcs = [], sid = null;      // sources, source ouverte
 let all = [], shown = [];       // videos, videos affichees dans l'ordre
 let cur = null, rows = [];      // video ouverte, mesures du capteur
+let chosen = null;               // videos cochees, ou null hors selection
 let hover = null, sensorState = 'load', running = null;
 
 /* ---------- Liste ---------- */
@@ -352,15 +378,22 @@ function render() {
     if (mode !== 'shock' && d !== last) out.push(el('h3', '', last = d));
     const b = el('button', 'item'); f.el = b;
     b.setAttribute('aria-current', f === cur);
+    if (chosen) { b.classList.add('pick'); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', chosen.has(f)); b.append(el('span', 'box')); }
     b.append(el('span', 'when', mode === 'shock' && f.clock ? f.date.split('-').reverse().join('/') + ' ' + f.time : f.time),
       f.event ? el('span', 'tag', 'Protégée') : el('span'), el('span', 'size', size(f.size)), f.state = el('span', 'state'));
-    fillState(f); b.onclick = () => openVideo(f); out.push(b);
+    fillState(f); b.onclick = () => chosen ? toggle(f) : openVideo(f); out.push(b);
   }
   if (!shown.length) out.push(all.length
     ? emptyBox('Aucune vidéo protégée', 'Les vidéos protégées par le bouton d’urgence ou par un choc apparaissent ici.')
     : emptyBox('Aucune vidéo', 'Ce dossier ne contient aucune vidéo de la caméra.'));
-  L.replaceChildren(...out); L.scrollTop = y; nav();
+  L.replaceChildren(...out); L.scrollTop = y; nav(); bar();
 }
+function bar() {
+  $('choose').hidden = !!chosen || !all.length; $('bar').hidden = !chosen; if (!chosen) return;
+  $('selDel').disabled = !chosen.size; $('selDel').textContent = chosen.size ? `Supprimer (${chosen.size})` : 'Supprimer';
+  $('selAll').disabled = !shown.length; $('selAll').textContent = shown.length && chosen.size === shown.length ? 'Aucune' : 'Tout';
+}
+function toggle(f) { chosen.delete(f) || chosen.add(f); f.el.setAttribute('aria-checked', chosen.has(f)); bar(); }
 function emptyBox(title, text) { const e = el('div', 'empty'); e.append(el('h2', '', title), el('p', '', text)); return e; }
 function nav() { const i = shown.indexOf(cur); $('prev').disabled = i < 1; $('next').disabled = i < 0 || i === shown.length - 1; }
 
@@ -430,6 +463,48 @@ v.ontimeupdate = v.onseeked = () => draw();
 $('prev').onclick = () => openVideo(shown[shown.indexOf(cur) - 1]);
 $('next').onclick = () => openVideo(shown[shown.indexOf(cur) + 1]);
 
+/* ---------- Suppression ---------- */
+let doomed = [];
+function askDelete(list) {
+  if (!list.length) return;
+  doomed = list; const n = list.length, p = list.filter(f => f.event).length;
+  $('delTitle').textContent = n > 1 ? `Supprimer ${n} vidéos ?` : 'Supprimer cette vidéo ?';
+  $('delFrom').textContent = 'Dans : ' + srcs.find(s => s.id === sid).path;
+  const total = size(list.reduce((a, f) => a + f.size, 0));
+  $('delText').textContent = (n > 1 ? `${total} seront libérés.` : `${list[0].path} (${total}).`) + ' C’est définitif : rien ne va dans la corbeille.';
+  $('delWarn').hidden = !p; $('delWarn').textContent = n === 1 ? 'Cette vidéo est protégée (bouton d’urgence ou choc).' : p > 1 ? `${p} de ces vidéos sont protégées (bouton d’urgence ou choc).` : 'Une de ces vidéos est protégée (bouton d’urgence ou choc).';
+  $('delErr').hidden = true; $('delYes').disabled = $('delNo').disabled = false; $('delDlg').showModal();
+}
+function delError(text) { $('delErr').hidden = false; $('delErr').textContent = text; }
+$('delYes').onclick = async () => {
+  const from = sid, list = doomed;
+  $('delYes').disabled = $('delNo').disabled = true; $('delErr').hidden = true;
+  try {
+    const r = await post('/delete/' + from, {items: list.map(f => ({id: f.id, path: f.path}))}), j = await r.json();
+    if (!r.ok) return delError(j.error);
+    const gone = new Set(j.deleted), i = shown.indexOf(cur), after = [...shown.slice(i + 1), ...shown.slice(0, Math.max(i, 0)).reverse()].find(f => !gone.has(f.id));
+    const lost = cur && gone.has(cur.id), solo = !chosen;
+    all = all.filter(f => !gone.has(f.id)); doomed = list.filter(f => !gone.has(f.id));
+    if (chosen) chosen = doomed.length ? new Set(doomed) : null;
+    if (lost) closeVideo();
+    render(); if (lost && solo && after) openVideo(after);
+    analyse();
+    if (j.failed.length) {
+      $('delTitle').textContent = 'Suppression incomplète'; $('delText').textContent = `${gone.size} supprimée${gone.size > 1 ? 's' : ''}, ${j.failed.length} restante${j.failed.length > 1 ? 's' : ''}.`; $('delWarn').hidden = true;
+      return delError(`${j.failed.length} vidéo${j.failed.length > 1 ? 's' : ''} non supprimée${j.failed.length > 1 ? 's' : ''} : ${j.failed[0].error}. Vérifie que la carte n’est pas verrouillée.`);
+    }
+    $('delDlg').close();
+  } catch { delError('Le programme ne répond plus. Relance recnano.'); }
+  finally { $('delNo').disabled = false; $('delYes').disabled = !doomed.length; }
+};
+$('delNo').onclick = () => $('delDlg').close();
+$('delDlg').oncancel = e => { if ($('delNo').disabled) e.preventDefault(); };
+$('del').onclick = () => askDelete([cur]);
+$('choose').onclick = () => { chosen = new Set(); render(); };
+$('selEnd').onclick = () => { chosen = null; render(); };
+$('selAll').onclick = () => { chosen = new Set(chosen.size === shown.length ? [] : shown); render(); };
+$('selDel').onclick = () => askDelete([...chosen]);
+
 /* ---------- Courbe ---------- */
 const PAD = {l: 44, r: 12, t: 10, b: 24};
 const span = () => Math.max(v.duration || 0, rows.at(-1)?.[0] || 0, 1);
@@ -480,9 +555,12 @@ new ResizeObserver(() => { if (cur) draw(); }).observe(document.querySelector('.
 /* ---------- Sources ---------- */
 function blank(title, text, steps) { $('app').hidden = true; $('nocard').hidden = false; $('ncTitle').textContent = title; $('ncText').textContent = text; $('ncSteps').hidden = !steps; }
 const noCardText = $('ncText').textContent;
+function closeVideo() {
+  cur = null; rows = []; v.removeAttribute('src'); v.load();
+  $('player').hidden = true; $('pick').hidden = false;
+}
 async function load() {
-  cur = null; rows = []; all = []; v.removeAttribute('src'); v.load();
-  $('player').hidden = true; $('pick').hidden = false; $('progress').hidden = true;
+  closeVideo(); all = []; chosen = null; $('progress').hidden = true;
   const s = srcs.find(x => x.id === +$('src').value); sid = s ? s.id : null;
   const usable = !!(s?.card || s?.new);
   $('cfg').disabled = !usable; $('cfg').title = s && !usable ? 'Disponible quand une carte SD en FAT32 est ouverte' : ''; $('cfg2').hidden = true;
@@ -598,7 +676,7 @@ $('cfg').onclick = $('cfg2').onclick = openSettings;
 $('scan').onclick = $('scan2').onclick = () => scan();
 $('src').onchange = load;
 $('sort').onchange = () => { render(); $('list').scrollTop = 0; analyse(); };
-document.querySelectorAll('[name=filter]').forEach(i => i.onchange = () => { render(); $('list').scrollTop = 0; });
+document.querySelectorAll('[name=filter]').forEach(i => i.onchange = () => { if (chosen) chosen = new Set(); render(); $('list').scrollTop = 0; });
 
 scan().then(() => { if (location.hash === '#reglages' && !$('cfg').disabled) openSettings(); });
 </script>

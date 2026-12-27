@@ -113,7 +113,7 @@ class Library:
             g = NAME.match(p.name).groups()
             try: size = p.stat().st_size
             except OSError: size = 0
-            out.append(dict(id=i, name=p.name, date='-'.join(g[:3]), time=':'.join(g[3:6]),
+            out.append(dict(id=i, name=p.name, path=p.relative_to(self.root).as_posix(), date='-'.join(g[:3]), time=':'.join(g[3:6]),
                             clock=g[0] != '2012', event=bool(g[6]), size=size))
         return out
 
@@ -121,13 +121,42 @@ class Library:
         rows = self.rows(i); bad = mixed(rows)
         return dict(samples=len(rows), mixed=bad, shock=0 if bad else shock(rows))
 
+    def cached(self, i):
+        """Copie MP4 temporaire de cette video (elle change si le fichier change)."""
+        p, st = self.files[i].resolve(), self.files[i].stat()
+        return hashlib.sha1(f'{p}|{st.st_size}|{st.st_mtime_ns}'.encode()).hexdigest()
+
+    def delete(self, items):
+        """Supprime definitivement des videos. Le chemin doit correspondre au numero :
+        si la liste a change entre-temps, rien n'est supprime."""
+        if not isinstance(items, list) or not items: raise ValueError('Aucune video choisie')
+        ids = []
+        for x in items:
+            i = x.get('id') if isinstance(x, dict) else None
+            if type(i) is not int or not 0 <= i < len(self.files) or self.files[i].relative_to(self.root).as_posix() != x.get('path'):
+                raise ValueError('La liste a changé : clique sur « Rechercher la carte » puis recommence')
+            ids.append(i)
+        done, failed = [], []
+        with self.lock:
+            for i in dict.fromkeys(ids):
+                try:
+                    try: copy = self.tmp / f'{self.cached(i)}.mp4'
+                    except FileNotFoundError: copy = None
+                    if copy is None and not self.root.is_dir(): raise OSError('carte ou dossier introuvable')
+                    self.files[i].unlink(missing_ok=True)
+                    done.append(i)
+                except OSError as e:
+                    failed.append(dict(id=i, error=e.strerror or str(e))); continue
+                try: copy and copy.unlink(missing_ok=True)
+                except OSError: pass  # Windows : encore ouvert, efface a la fermeture
+        return dict(deleted=done, failed=failed)
+
     def mp4(self, i):
         """Reemballe en MP4 sans reencoder ; ne garde que les 3 derniers sur disque."""
         with self.lock:
             if not FFMPEG:
                 raise RuntimeError('ffmpeg est introuvable : installe-le pour lire les videos ici, ou ouvre les .ts avec VLC.')
-            p, st = self.files[i].resolve(), self.files[i].stat()
-            key = hashlib.sha1(f'{p}|{st.st_size}|{st.st_mtime_ns}'.encode()).hexdigest()
+            p, key = self.files[i].resolve(), self.cached(i)
             out = self.tmp / f'{key}.mp4'
             if not out.exists():
                 part = self.tmp / f'{key}.part.mp4'
@@ -209,14 +238,16 @@ def handler(src, port):
             if (self.headers.get('Host') not in hosts or (origin and origin not in ['http://' + h for h in hosts])
                     or self.headers.get('Content-Type') != 'application/json'):
                 return self.json({'error': 'refuse'}, 403)
-            m = re.fullmatch(r'/settings/(\d{1,3})', self.path)
+            m = re.fullmatch(r'/(settings|delete)/(\d{1,3})', self.path)
             pick = {'/api/browse': browse, '/api/open': src.open}.get(self.path)
-            if not pick and (not m or int(m[1]) >= len(src.paths)): return self.json({'error': 'introuvable'}, 404)
+            if not pick and (not m or int(m[2]) >= len(src.paths)): return self.json({'error': 'introuvable'}, 404)
+            erase = bool(m) and m[1] == 'delete'
             try:
-                want = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length', 0)), 4096)))
+                want = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length', 0)), 1 << 20 if erase else 4096)))
                 if not isinstance(want, dict): raise ValueError('Requete invalide')
                 if pick: return self.json(pick(str(want.get('path') or '')))
-                self.json(reglages.write(src.paths[int(m[1])], want))
+                if erase: return self.json(src.lib(int(m[2])).delete(want.get('items')))
+                self.json(reglages.write(src.paths[int(m[2])], want))
             except ValueError as e: self.json({'error': str(e)}, 400)
             except OSError as e: self.json({'error': f'Lecture impossible : {e}' if pick else f'Ecriture impossible : {e}'}, 500)
         def do_GET(self):

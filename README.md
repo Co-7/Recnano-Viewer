@@ -133,9 +133,10 @@ Pourquoi 10 ans ? Sur la caméra testée, le menu refuse 2021 et les années sui
 
 ## Le logiciel en détail
 
-Il affiche les vidéos avec la courbe du capteur de mouvement, les exporte en MP4 et le capteur en CSV, et règle la caméra. Il reste sur ton PC et ne modifie jamais les vidéos.
+Il affiche les vidéos avec la courbe du capteur de mouvement, les exporte en MP4 et le capteur en CSV, et règle la caméra. Il reste sur ton PC et ne modifie jamais les vidéos. Il n'en supprime que si tu le demandes.
 
 - Il demande Python 3.10 ou plus récent. `ffmpeg` sert seulement à lire et exporter les vidéos.
+- **Supprimer des vidéos :** clique sur **Supprimer** à côté de la vidéo ouverte, ou sur **Sélectionner** au-dessus de la liste pour en choisir plusieurs. Une confirmation est demandée, car c'est **définitif** : rien ne va dans la corbeille.
 - **Ouvrir un dossier** regarde aussi dans les sous-dossiers, sur trois niveaux.
 - On peut donner le dossier au lancement : `./recnano.sh /chemin/du/dossier`
 - Si le port 8765 est pris : `./recnano.sh --port 8800`

@@ -16,6 +16,21 @@ class Videos(unittest.TestCase):
             self.assertTrue(recnano.NAME.match(n), n)
         self.assertFalse(recnano.NAME.match('film.ts'))
 
+    def test_suppression(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t) / 'c'; (root / 'dcim').mkdir(parents=True)
+            names = ['dcim/2016-12-27-12-22-31.ts', 'dcim/2016-12-27-12-25-31_P.ts']
+            for n in names: (root / n).write_bytes(b'x')
+            (root / 'dcim/garde.txt').write_text('x')
+            lib = recnano.Library(root, t)
+            self.assertEqual([f['path'] for f in lib.listing()], names)
+            ok = {'id': 0, 'path': names[0]}
+            for bad in (None, [], [3], [{'id': 0, 'path': names[1]}], [ok, {'id': 9, 'path': names[1]}], [{'id': -1, 'path': names[1]}], [{'id': 0, 'path': '../c/' + names[0]}]):
+                with self.assertRaises(ValueError): lib.delete(bad)
+            self.assertEqual(len(list((root / 'dcim').iterdir())), 3)
+            self.assertEqual(lib.delete([ok, ok]), {'deleted': [0], 'failed': []})
+            self.assertEqual(sorted(p.name for p in (root / 'dcim').iterdir()), ['2016-12-27-12-25-31_P.ts', 'garde.txt'])
+
 class Reglages(unittest.TestCase):
     def test_identique_a_la_camera(self):
         self.assertEqual(r.seal(struct.pack('<II', r.AUDIO, 1)), (REAL / 'recaudio.acf').read_bytes())
