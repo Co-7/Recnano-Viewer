@@ -35,7 +35,7 @@ Entiers 32 bits petit-boutistes. Le dernier est le **XOR de tous les précédent
 
 Le logiciel officiel retire le fuseau horaire choisi avant d'écrire `cartime.cts`. Ce projet écrit l'heure locale, en supposant que la caméra n'applique pas de fuseau.
 
-**Essais sur la caméra (version 2.1.0.1) :** avec `cartime.cts` et `.cts2` présents, l'horloge est restée au 01/02/2012, et les deux fichiers n'ont jamais été touchés. Le contenu suit pourtant le code du logiciel officiel. Celui-ci écrit toujours d'autres fichiers en même temps, dont `carboxsetting.cbs` : l'un d'eux est peut-être nécessaire.
+**Essais sur la caméra (version 2.1.0.1) :** avec `cartime.cts` et `.cts2` présents, l'horloge est restée au 01/02/2012, et les deux fichiers n'ont jamais été touchés. Le contenu suit pourtant le code du logiciel officiel. Celui-ci écrit toujours d'autres fichiers en même temps, dont `carboxsetting.cbs` : l'un d'eux est peut-être nécessaire. Autre piste : l'année écrite était 2026, et le menu de la caméra refuse les années après 2020. Le logiciel écrit donc maintenant l'année moins 10, ce qui reste à vérifier.
 
 **Horloge :** le menu refuse les années après 2020, mais l'horloge passe bien toute seule du 31/12/2020 au 01/01/2021 et continue.
 

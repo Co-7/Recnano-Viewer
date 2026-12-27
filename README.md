@@ -29,7 +29,7 @@ La page s'ouvre toute seule dans ton navigateur. Mets la carte SD dans le PC et 
 - Ubuntu, Debian : `sudo apt install ffmpeg`
 - Windows : télécharge [ffmpeg](https://ffmpeg.org/download.html) et copie `ffmpeg.exe` à côté de `recnano.bat`
 
-> **Projet en test.** La lecture des vidéos marche sous Linux. La caméra filme normalement avec une carte réglée par ce logiciel, mais **elle ignore la date écrite par le logiciel** : [règle-la avec la télécommande](#régler-la-date). Windows n'a pas encore été essayé.
+> **Projet en test.** La lecture des vidéos marche sous Linux. La caméra filme normalement avec une carte réglée par ce logiciel, mais pour la date, le plus sûr est [la télécommande](#régler-la-date). Windows n'a pas encore été essayé.
 
 ## La notice
 
@@ -152,7 +152,7 @@ Le son, la sensibilité aux chocs et la luminosité se règlent **par la carte S
 
 | Réglage | Remarque |
 |---|---|
-| Date et heure | **Ignoré par la caméra lors de nos essais** : utilise [la télécommande](#régler-la-date) |
+| Date et heure | Désactivé par défaut. Écrit l'heure du PC **10 ans en arrière**, car la caméra n'accepte pas de date après 2020. **Pas encore vérifié** : un essai avec l'année 2026 a été ignoré. Sinon, utilise [la télécommande](#régler-la-date) |
 | Son | Avec ou sans micro |
 | Sensibilité aux chocs | De 0 à 5. Le niveau 2 réagit aux chocs forts. On ne sait pas encore si 5 est le plus ou le moins sensible |
 | Luminosité de l'écran | De 32 à 128 par prudence. La plage réelle est inconnue |

@@ -41,6 +41,10 @@ class Reglages(unittest.TestCase):
         b = r.encode_time(datetime(2026, 12, 25, 19, 30, 5))
         self.assertEqual((len(b), b[:10], tuple(b[10:16])), (20, b'CARBOXTIME', (126, 11, 25, 19, 30, 5)))
 
+    def test_dix_ans_en_arriere(self):
+        for a, b in (((2026, 12, 27), (2016, 12, 27)), ((2020, 5, 1), (2020, 5, 1)), ((2031, 1, 1), (2011, 1, 1)), ((2028, 2, 29), (2018, 2, 28))):
+            self.assertEqual(r.camera_time(datetime(*a, 8, 9, 10)), datetime(*b, 8, 9, 10))
+
     def test_ecriture(self):
         with tempfile.TemporaryDirectory() as t, mock.patch.object(r, 'BACKUPS', Path(t) / 'sauvegardes'):
             card = Path(t) / 'carte'
@@ -50,6 +54,7 @@ class Reglages(unittest.TestCase):
             for bad in ({}, {'gsensor': 6}, {'lcd': '80'}, {'audio': 1}, {'delay': -1}):
                 with self.assertRaises(ValueError): r.write(card, bad)
             out = r.write(card, {'audio': False, 'gsensor': 3, 'lcd': 80, 'delay': 0})
+            self.assertLessEqual((card / 'setting/cartime.cts').read_bytes()[10] + 1900, 2020)
             self.assertEqual(r.read(card), {'audio': False, 'gsensor': 3, 'lcd': 80})
             for p in REAL.iterdir(): self.assertEqual((Path(out['backup']) / p.name).read_bytes(), p.read_bytes())
             self.assertEqual((card / 'setting/camera1.cfg').read_bytes(), (REAL / 'camera1.cfg').read_bytes())

@@ -26,6 +26,13 @@ def unseal(data, magic):
 def encode_time(t):
     return seal(b'CARBOXTIME' + bytes((t.year - 1900, t.month - 1, t.day, t.hour, t.minute, t.second)))
 
+def camera_time(t):
+    """La camera refuse les annees apres 2020 : on ecrit 10 ans en arriere (20, 30... si besoin)."""
+    year = t.year
+    while year > 2020: year -= 10
+    try: return t.replace(year=year)
+    except ValueError: return t.replace(year=year, day=28)  # 29 fevrier
+
 def mounts():
     """Lecteurs et supports branches."""
     if os.name == 'nt':
@@ -100,7 +107,7 @@ def write(root, want):
     if 'lcd' in want:
         files['lcdbright.acf'] = seal(struct.pack('<II', LCD, integer('lcd', 32, 128)))
     if 'delay' in want:  # heure du PC + le temps de remettre la carte dans la camera
-        when = datetime.now() + timedelta(seconds=integer('delay', 0, 3600))
+        when = camera_time(datetime.now() + timedelta(seconds=integer('delay', 0, 3600)))
         files['cartime.cts'] = files['cartime.cts2'] = encode_time(when)
     if not files:
         raise ValueError('Rien a enregistrer')
