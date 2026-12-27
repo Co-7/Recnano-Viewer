@@ -73,21 +73,27 @@ Dans une voiture, colle le support sur le pare-brise près du rétroviseur, sans
 
 <img src="docs/telecommande.jpg" alt="Télécommande de la recNANO : 18 touches rondes, 6 jaunes en haut et 12 grises en dessous" height="420">
 
-Le guide officiel ne décrit pas les touches. Ce tableau est **déduit des symboles, pas encore vérifié sur la caméra** :
+Le guide officiel ne décrit pas les touches. La colonne « Essayé » indique celles testées sur une vraie caméra ; les autres sont **déduites des symboles**.
 
-| Touche | Rôle probable |
-|---|---|
-| **Mode** | Changer de mode |
-| **Playback** | Revoir les vidéos sur l'écran |
-| **Triangle rouge** | Enregistrement d'urgence, comme le bouton de la caméra |
-| **Haut-parleur +** et **−** | Volume |
-| **Haut-parleur barré** | Couper le son |
-| **Micro barré** | Couper ou remettre le micro |
-| **Menu** | Ouvrir les réglages |
-| **Flèches ▲ ▼ ◀ ▶** (au milieu) | Se déplacer dans le menu |
-| **Flèche retour** (au centre) | Valider ou revenir |
-| **◀◀** et **▶▶** | Reculer et avancer dans une vidéo |
-| **▶**, **pause**, **stop** (en bas) | Lecture, pause, arrêt |
+| Touche | Rôle | Essayé |
+|---|---|---|
+| **Mode** | Semble allumer ou éteindre l'écran de la caméra | Oui |
+| **Playback** | Affiche la liste des enregistrements, pour les lire sur l'écran | Oui |
+| **Stop** (en bas) | Arrête la lecture et revient à la liste | Oui |
+| **▶** et **pause** (en bas) | Aucun effet constaté | Oui |
+| **Menu** | Ouvre les réglages | Oui |
+| **Flèches ▲ ▼ ◀ ▶** (au milieu) | Se déplacer dans le menu | Non |
+| **Flèche retour** (au centre) | Valider ou revenir | Non |
+| **Triangle rouge** | Enregistrement d'urgence, comme le bouton de la caméra | Non |
+| **Haut-parleur +** et **−** | Volume | Non |
+| **Haut-parleur barré** | Couper le son | Non |
+| **Micro barré** | Couper ou remettre le micro | Non |
+| **◀◀** et **▶▶** | Reculer et avancer dans une vidéo | Non |
+
+### Le menu à l'écran
+
+- **Date :** sur la caméra testée, impossible de choisir 2021 ou une année suivante. On ne sait pas encore pourquoi.
+- **Icône fleur :** réglage de 0 à 999, rôle inconnu. Note la valeur d'origine avant d'y toucher.
 
 Si elle ne répond pas, change la pile et vise l'avant de la caméra, puis l'arrière : on ne sait pas encore où est le récepteur.
 
@@ -129,7 +135,7 @@ Avant chaque écriture, les réglages présents sont copiés dans `recnano-sauve
 
 ## Problèmes courants
 
-- **La date est fausse :** sur la caméra testée, l'horloge repart au 1er février 2012 à chaque allumage, et le réglage par la carte est ignoré. Si tu as réussi à régler la date, avec la télécommande ou autrement, explique comment dans une *issue*.
+- **La date est fausse :** sur la caméra testée, l'horloge repart au 1er février 2012 à chaque allumage, et le réglage par la carte est ignoré. Le menu de la télécommande permet de régler la date, mais pas au-delà de 2020. On ne sait pas encore si ce réglage tient après une coupure. Si tu as trouvé mieux, explique comment dans une *issue*.
 - **Impossible d'effacer ou de formater la carte :** elle est sans doute usée. Essaie un autre lecteur, puis remplace-la.
 - **Vidéos mélangées ou illisibles :** c'est souvent la carte. Le logiciel signale les fichiers abîmés.
 - **Le PC ne voit pas la caméra par USB :** c'est normal d'après nos essais. Passe par la carte SD.
