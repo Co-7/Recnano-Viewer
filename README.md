@@ -92,8 +92,12 @@ Le guide officiel ne décrit pas les touches. La colonne « Essayé » indique c
 
 ### Le menu à l'écran
 
-- **Date :** sur la caméra testée, impossible de choisir 2021 ou une année suivante. On ne sait pas encore pourquoi.
-- **Icône fleur :** réglage de 0 à 999, rôle inconnu. Note la valeur d'origine avant d'y toucher.
+| Ligne | Ce qu'elle affiche |
+|---|---|
+| **N/P** | Norme vidéo : NTSC ou PAL. En Europe, laisse PAL |
+| **Calendrier** | Date et heure. Sur la caméra testée, impossible de choisir 2021 ou une année suivante ; on ne sait pas encore pourquoi |
+| **Feuille verte** | Nombre de 0 à 999, `000` sur la caméra testée. Rôle inconnu. Hypothèse à vérifier : le délai en secondes avant l'extinction de l'écran, `000` voulant dire jamais |
+| **i** | Version, par exemple `2.101` |
 
 Si elle ne répond pas, change la pile et vise l'avant de la caméra, puis l'arrière : on ne sait pas encore où est le récepteur.
 
